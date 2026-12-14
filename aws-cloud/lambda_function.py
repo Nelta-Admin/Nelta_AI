@@ -175,7 +175,7 @@ def _settings_clean(value):
         allowed["theme"] = value["theme"]
     if value.get("background") in ("space", "nebula", "snow", "aurora", "arctic", "rain", "minimal"):
         allowed["background"] = value["background"]
-    if value.get("sound_preset") in ("off", "soft", "chime"):
+    if value.get("sound_preset") in ("off", "soft", "chime", "cockpit", "marimba", "pulse", "winter", "retro"):
         allowed["sound_preset"] = value["sound_preset"]
     if value.get("language") in ("ko", "en", "ja"):
         allowed["language"] = value["language"]

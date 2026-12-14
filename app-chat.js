@@ -768,7 +768,7 @@
       settings={...defaultSettings,...(value||{})};
       if(!["dark","light"].includes(settings.theme))settings.theme=defaultSettings.theme;
       if(!["space","nebula","snow","aurora","arctic","rain","minimal"].includes(settings.background))settings.background="space";
-      if(!["off","soft","chime","cockpit"].includes(settings.sound_preset))settings.sound_preset="soft";
+      if(!["off","soft","chime","cockpit","marimba","pulse","winter","retro"].includes(settings.sound_preset))settings.sound_preset="soft";
       if(!["ko","en","ja"].includes(settings.language))settings.language=safeStorageGet(localStorage,UI_LANG_KEY)||"ko";
       if(!["ko","en","ja"].includes(settings.language))settings.language="ko";
       hydrating=true;applyThreadConfig(settings);
@@ -831,9 +831,10 @@
 
       const readLS=(k,fallback)=>{const v=safeStorageGet(localStorage,k);return v==null?fallback:v;};
       const writeLS=(k,v)=>{try{localStorage.setItem(k,String(v));}catch(_){}};
+      const SOUND_PRESETS=["off","soft","chime","cockpit","marimba","pulse","winter","retro"];
       const getPreset=(override)=>{
         const raw=override||$("soundPreset")?.value||settings?.sound_preset||"soft";
-        return ["off","soft","chime","cockpit"].includes(raw)?raw:"soft";
+        return SOUND_PRESETS.includes(raw)?raw:"soft";
       };
       const getVolume=(override)=>{
         const raw=override||$("soundVolume")?.value||readLS(KEYS.volume,"normal");
@@ -907,16 +908,82 @@
 
         if(preset==="soft"){
           spawnOsc("sine",freq,endFreq,peak);
-          spawnOsc("triangle",freq*2,endFreq?endFreq*2:0,peak*0.2);
+          spawnOsc("sine",freq*2,endFreq?endFreq*2:0,peak*0.12,0,dec*0.55);
         }else if(preset==="chime"){
-          spawnOsc("sine",freq,endFreq,peak);
-          spawnOsc("sine",freq*2,endFreq?endFreq*2:0,peak*0.18,4);
+          spawnOsc("sine",freq,endFreq,peak*0.88);
+          spawnOsc("sine",freq*2,endFreq?endFreq*2:0,peak*0.26,6,dec*0.85);
+          spawnOsc("sine",Math.min(7200,freq*2.756),0,peak*0.14,-5,dec*0.42);
         }else if(preset==="cockpit"){
-          spawnOsc("triangle",freq,endFreq,peak);
-          spawnOsc("sine",Math.min(6000,freq*3),0,peak*0.14,0,0.012);
+          spawnOsc("triangle",freq,endFreq,peak*0.92);
+          spawnOsc("square",Math.min(5200,freq*3.5),0,peak*0.16,0,0.011);
+        }else if(preset==="marimba"){
+          spawnOsc("sine",freq,endFreq,peak);
+          spawnOsc("triangle",Math.min(5000,freq*3.98),0,peak*0.32,0,Math.min(0.042,dec*0.35));
+        }else if(preset==="pulse"){
+          spawnOsc("sine",freq*1.08,freq,peak*1.05);
+          spawnOsc("triangle",freq*1.5,freq*1.5,peak*0.18,0,dec*0.55);
+        }else if(preset==="winter"){
+          spawnOsc("sine",freq,endFreq,peak*0.85);
+          spawnOsc("sine",Math.min(7600,freq*2),0,peak*0.24,3,dec*0.75);
+          spawnOsc("triangle",Math.min(8200,freq*3),0,peak*0.18,0,0.028);
+        }else if(preset==="retro"){
+          spawnOsc("square",freq,endFreq,peak*0.52);
+          spawnOsc("triangle",freq*0.5,endFreq?endFreq*0.5:0,peak*0.3,0,dec*0.85);
         }
-        setTimeout(()=>{try{filter.disconnect();}catch(_){}},Math.ceil((stopAt-ctx.currentTime+0.1)*1000));
+        setTimeout(()=>{try{filter.disconnect();}catch(_){}},Math.ceil((stopAt-ctx.currentTime+0.12)*1000));
       }
+
+      const SOUND_PROFILES={
+        soft:{
+          lp:950,errLp:700,
+          send:[{t:0,f:261.63,e:293.66,g:55,a:18,d:130,v:0.48}],
+          reply:[{t:0,f:261.63,a:22,d:280,v:0.86},{t:0.11,f:329.63,a:24,d:360,v:0.82}],
+          dev_done:[{t:0,f:261.63,a:20,d:260,v:0.85},{t:0.105,f:329.63,a:20,d:290,v:0.88},{t:0.21,f:392.0,a:22,d:420,v:0.95}],
+          error:[{t:0,f:220.0,a:22,d:240,v:0.9},{t:0.13,f:174.61,a:24,d:320,v:0.95}],
+        },
+        chime:{
+          lp:6200,errLp:2200,
+          send:[{t:0,f:1046.5,e:1174.66,g:35,a:3,d:160,v:0.38}],
+          reply:[{t:0,f:1046.5,a:3,d:360,v:0.75},{t:0.095,f:1567.98,a:3,d:520,v:0.8}],
+          dev_done:[{t:0,f:1046.5,a:3,d:300,v:0.75},{t:0.085,f:1318.51,a:3,d:340,v:0.8},{t:0.17,f:1975.53,a:3,d:580,v:0.88}],
+          error:[{t:0,f:698.46,a:5,d:260,v:0.8},{t:0.11,f:523.25,a:5,d:340,v:0.85}],
+        },
+        cockpit:{
+          lp:2600,errLp:1200,
+          send:[{t:0,f:587.33,e:659.25,g:22,a:2,d:52,v:0.48}],
+          reply:[{t:0,f:587.33,a:2,d:88,v:0.85},{t:0.062,f:880.0,a:2,d:125,v:0.9}],
+          dev_done:[{t:0,f:587.33,a:2,d:80,v:0.88},{t:0.058,f:739.99,a:2,d:85,v:0.92},{t:0.116,f:1174.66,a:2,d:170,v:0.98}],
+          error:[{t:0,f:392.0,a:3,d:95,v:0.92},{t:0.085,f:293.66,a:3,d:135,v:0.95}],
+        },
+        marimba:{
+          lp:2400,errLp:1100,
+          send:[{t:0,f:392.0,a:2,d:95,v:0.55}],
+          reply:[{t:0,f:392.0,a:2,d:140,v:0.88},{t:0.072,f:523.25,a:2,d:155,v:0.9},{t:0.144,f:659.25,a:2,d:210,v:0.92}],
+          dev_done:[{t:0,f:392.0,a:2,d:130,v:0.88},{t:0.068,f:493.88,a:2,d:140,v:0.9},{t:0.136,f:587.33,a:2,d:150,v:0.92},{t:0.204,f:783.99,a:2,d:240,v:0.98}],
+          error:[{t:0,f:329.63,a:2,d:145,v:0.9},{t:0.09,f:246.94,a:2,d:190,v:0.95}],
+        },
+        pulse:{
+          lp:560,errLp:420,
+          send:[{t:0,f:146.83,g:35,a:6,d:110,v:0.7}],
+          reply:[{t:0,f:146.83,g:40,a:8,d:180,v:0.95},{t:0.115,f:220.0,g:45,a:8,d:240,v:1.0}],
+          dev_done:[{t:0,f:146.83,g:38,a:7,d:165,v:0.95},{t:0.105,f:185.0,g:38,a:7,d:180,v:0.98},{t:0.21,f:220.0,g:45,a:8,d:290,v:1.0}],
+          error:[{t:0,f:130.81,g:45,a:8,d:200,v:1.0},{t:0.14,f:98.0,g:55,a:8,d:280,v:1.0}],
+        },
+        winter:{
+          lp:6800,errLp:2000,
+          send:[{t:0,f:1174.66,a:2,d:180,v:0.42}],
+          reply:[{t:0,f:1174.66,a:2,d:280,v:0.75},{t:0.082,f:1479.98,a:2,d:320,v:0.78},{t:0.164,f:1760.0,a:2,d:440,v:0.82}],
+          dev_done:[{t:0,f:1174.66,a:2,d:260,v:0.72},{t:0.078,f:1479.98,a:2,d:280,v:0.76},{t:0.156,f:1760.0,a:2,d:320,v:0.8},{t:0.234,f:2217.46,a:2,d:520,v:0.86}],
+          error:[{t:0,f:880.0,a:4,d:240,v:0.78},{t:0.11,f:659.25,a:4,d:320,v:0.82}],
+        },
+        retro:{
+          lp:2800,errLp:1600,
+          send:[{t:0,f:587.33,a:2,d:48,v:0.5}],
+          reply:[{t:0,f:587.33,a:2,d:58,v:0.8},{t:0.062,f:1174.66,a:2,d:115,v:0.85}],
+          dev_done:[{t:0,f:523.25,a:2,d:55,v:0.82},{t:0.058,f:659.25,a:2,d:55,v:0.85},{t:0.116,f:783.99,a:2,d:55,v:0.88},{t:0.174,f:1046.5,a:2,d:155,v:0.92}],
+          error:[{t:0,f:392.0,a:2,d:70,v:0.85},{t:0.075,f:293.66,a:2,d:70,v:0.88},{t:0.15,f:196.0,a:2,d:145,v:0.92}],
+        },
+      };
 
       function playSound(kind="reply",opts={}){
         const preview=Boolean(opts.preview);
@@ -930,18 +997,15 @@
         const ctx=ensureAudio();
         if(!ctx||!compressor)return false;
         const baseVol=VOL_MAP[getVolume(opts.volume)]??VOL_MAP.normal;
-        const lpBase=preset==="chime"?3600:preset==="cockpit"?2400:1800;
+        const profile=SOUND_PROFILES[preset]||SOUND_PROFILES.soft;
+        const notes=profile[kind]||profile.reply;
+        const lpHz=kind==="error"?profile.errLp:profile.lp;
         const t0=ctx.currentTime+0.005;
         try{
-          if(kind==="send"){
-            scheduleTone(ctx,compressor,{preset,start:t0,freq:440,endFreq:523.25,glideMs:40,attackMs:4,decayMs:65,peak:baseVol*0.45,lpHz:lpBase});
-          }else if(kind==="reply"){
-            [523.25,783.99].forEach((f,i)=>scheduleTone(ctx,compressor,{preset,start:t0+i*0.075,freq:f,attackMs:8,decayMs:210,peak:baseVol*0.85,lpHz:lpBase}));
-          }else if(kind==="dev_done"){
-            [523.25,659.25,987.77].forEach((f,i)=>scheduleTone(ctx,compressor,{preset,start:t0+i*0.068,freq:f,attackMs:6,decayMs:i===2?340:210,peak:baseVol*1.0,lpHz:lpBase}));
-          }else if(kind==="error"){
-            [349.23,261.63].forEach((f,i)=>scheduleTone(ctx,compressor,{preset,start:t0+i*0.095,freq:f,attackMs:10,decayMs:240,peak:baseVol*0.95,lpHz:1100}));
-          }
+          notes.forEach((n)=>scheduleTone(ctx,compressor,{
+            preset,start:t0+(n.t||0),freq:n.f,endFreq:n.e||0,glideMs:n.g||40,
+            attackMs:n.a||6,decayMs:n.d||180,peak:baseVol*(n.v||0.85),lpHz
+          }));
           return true;
         }catch(_){return false;}
       }
@@ -2198,7 +2262,7 @@
     $("quickLang").addEventListener("click",()=>{const order=["ko","en","ja"];const next=order[(order.indexOf(uiLang)+1)%order.length];if($("languageSelect"))$("languageSelect").value=next;applyLanguage(next);scheduleSettingsSave();showToast((I18N[next]||I18N.ko).langChanged);});
     $("themeSelect").addEventListener("change",()=>{applyTheme($("themeSelect").value);scheduleSettingsSave();});
     $("backgroundSelect").addEventListener("change",()=>{applyBackground($("backgroundSelect").value);scheduleSettingsSave();});
-    $("soundPreset").addEventListener("change",scheduleSettingsSave);$("previewSound").addEventListener("click",()=>NeltaNotify.preview());$("lockPortrait").addEventListener("click",tryLockPortrait);
+    $("soundPreset").addEventListener("change",()=>{scheduleSettingsSave();if($("soundPreset").value!=="off")NeltaNotify.playSound("reply",{preset:$("soundPreset").value,preview:true});});$("previewSound").addEventListener("click",()=>NeltaNotify.preview());$("lockPortrait").addEventListener("click",tryLockPortrait);
     $("enterMode").addEventListener("change",()=>{scheduleSettingsSave();updateComposerHint();});
     $("rememberKeys").addEventListener("change",async()=>{const button=$("saveKey"),nextChecked=$("rememberKeys").checked;button.disabled=true;try{if(CLOUD_MODE)migrateDeviceKeys(nextChecked);await saveSettingsNow();showToast(nextChecked?(CLOUD_MODE?"API 키를 이 기기에 기억하도록 설정했어요.":"API 키를 암호화 저장하도록 설정했어요."):"앱을 종료하면 API 키가 삭제됩니다.");}catch(error){$("rememberKeys").checked=!nextChecked;showToast(error.message||"설정을 저장하지 못했습니다.");}finally{button.disabled=false;}});
     $("exportChats").addEventListener("click",exportConversations);

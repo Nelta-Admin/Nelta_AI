@@ -314,7 +314,7 @@ def _load_app_data() -> None:
                 if value in ("space", "nebula", "snow", "aurora", "arctic", "rain", "minimal"):
                     APP_SETTINGS[key] = value
             elif key == "sound_preset":
-                if value in ("off", "soft", "chime"):
+                if value in ("off", "soft", "chime", "cockpit", "marimba", "pulse", "winter", "retro"):
                     APP_SETTINGS[key] = value
             elif key == "language":
                 if value in ("ko", "en", "ja"):
@@ -930,7 +930,7 @@ def _cloud_settings(value: object) -> dict:
         safe["theme"] = incoming["theme"]
     if incoming.get("background") in ("space", "nebula", "snow", "aurora", "arctic", "rain", "minimal"):
         safe["background"] = incoming["background"]
-    if incoming.get("sound_preset") in ("off", "soft", "chime"):
+    if incoming.get("sound_preset") in ("off", "soft", "chime", "cockpit", "marimba", "pulse", "winter", "retro"):
         safe["sound_preset"] = incoming["sound_preset"]
     if incoming.get("language") in ("ko", "en", "ja"):
         safe["language"] = incoming["language"]
@@ -2662,7 +2662,7 @@ class Handler(BaseHTTPRequestHandler):
                     updated[key] = value
                 elif key == "background" and value in ("space", "nebula", "snow", "aurora", "arctic", "rain", "minimal"):
                     updated[key] = value
-                elif key == "sound_preset" and value in ("off", "soft", "chime"):
+                elif key == "sound_preset" and value in ("off", "soft", "chime", "cockpit", "marimba", "pulse", "winter", "retro"):
                     updated[key] = value
                 elif key == "language" and value in ("ko", "en", "ja"):
                     updated[key] = value
