@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import hashlib
 import hmac
@@ -9,6 +10,7 @@ import re
 import secrets
 import ctypes
 import shutil
+import socket
 import subprocess
 import threading
 import time
@@ -147,7 +149,10 @@ def _issue_dev_session(password: str) -> tuple[str | None, str | None]:
             return None, "개발 모드 암호가 설정되지 않았습니다. ORBIT_DEV_PASSWORD 환경 변수를 설정해 주세요."
         kind, expected, salt, iters = verifier
         if kind == "plain":
-            matched = hmac.compare_digest(password.encode("utf-8"), expected.encode("utf-8"))
+            matched = hmac.compare_digest(
+                hashlib.sha256(password.encode("utf-8")).digest(),
+                hashlib.sha256(expected.encode("utf-8")).digest(),
+            )
         else:
             candidate = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iters)
             matched = hmac.compare_digest(candidate, expected)
@@ -158,6 +163,9 @@ def _issue_dev_session(password: str) -> tuple[str | None, str | None]:
         for token, expires in list(DEV_SESSIONS.items()):
             if expires <= now:
                 DEV_SESSIONS.pop(token, None)
+        while len(DEV_SESSIONS) >= 4:
+            oldest = min(DEV_SESSIONS, key=DEV_SESSIONS.get)
+            DEV_SESSIONS.pop(oldest, None)
         token = secrets.token_urlsafe(32)
         DEV_SESSIONS[token] = now + 8 * 60 * 60
         return token, None
@@ -287,6 +295,8 @@ def _save_keys() -> None:
     temporary = KEYS_FILE.with_name(f"{KEYS_FILE.name}.{uuid.uuid4().hex}.tmp")
     try:
         temporary.write_bytes(encrypted)
+        if os.name != "nt":
+            os.chmod(temporary, 0o600)
         temporary.replace(KEYS_FILE)
     finally:
         try:
@@ -560,14 +570,90 @@ def _save_aws_sync_token(token: str) -> None:
         AWS_SYNC_TOKEN = token
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _is_public_ip(raw_ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        return False
+    if isinstance(addr, ipaddress.IPv6Address) and addr.ipv4_mapped is not None:
+        addr = addr.ipv4_mapped
+    return bool(
+        addr.is_global
+        and not addr.is_private
+        and not addr.is_loopback
+        and not addr.is_link_local
+        and not addr.is_multicast
+        and not addr.is_reserved
+        and not addr.is_unspecified
+    )
+
+
+def _assert_safe_public_https_url(
+    raw_url: str,
+    *,
+    allow_hosts: tuple[str, ...] | None = None,
+    require_root_path: bool = False,
+) -> urllib.parse.SplitResult:
+    if not isinstance(raw_url, str) or not raw_url or len(raw_url) > 2000:
+        raise ValueError("허용되지 않는 URL 형식입니다.")
+    if any(ord(ch) <= 32 or ord(ch) == 127 for ch in raw_url):
+        raise ValueError("URL에 허용되지 않는 문자가 포함되어 있습니다.")
+    parsed = urllib.parse.urlsplit(raw_url)
+    try:
+        port = parsed.port
+    except ValueError:
+        raise ValueError("URL 포트가 올바르지 않습니다.") from None
+    host = (parsed.hostname or "").strip().lower().rstrip(".")
+    if (
+        parsed.scheme != "https"
+        or not host
+        or parsed.username
+        or parsed.password
+        or port not in (None, 443)
+    ):
+        raise ValueError("HTTPS 공용 주소만 허용됩니다.")
+    if require_root_path and (parsed.query or parsed.fragment or parsed.path not in ("", "/")):
+        raise ValueError("루트 HTTPS 주소만 허용됩니다.")
+    if host in ("localhost",) or host.endswith((".localhost", ".local", ".internal")):
+        raise ValueError("내부 네트워크 주소는 허용되지 않습니다.")
+    if allow_hosts is not None and host not in allow_hosts:
+        raise ValueError("허용되지 않은 호스트입니다.")
+    try:
+        ipaddress.ip_address(host)
+        if not _is_public_ip(host):
+            raise ValueError("사설·루프백 IP 주소는 허용되지 않습니다.")
+        return parsed
+    except ValueError as exc:
+        if "사설" in str(exc):
+            raise
+    try:
+        infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
+    except OSError:
+        raise ValueError("호스트 주소를 확인할 수 없습니다.") from None
+    ips = {info[4][0] for info in infos if info and info[4]}
+    if not ips or not all(_is_public_ip(ip_str) for ip_str in ips):
+        raise ValueError("사설·내부망으로 해석되는 주소는 차단되었습니다.")
+    return parsed
+
+
 def _aws_sync_call(endpoint: str, token: str, path: str, method: str = "GET", payload: dict | None = None) -> dict:
+    try:
+        _assert_safe_public_https_url(endpoint.strip().rstrip("/"), require_root_path=True)
+    except ValueError as exc:
+        raise OSError("AWS 앱 주소 보안 검증 실패: " + str(exc)) from None
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = {"Accept": "application/json", "Authorization": "Bearer " + token, "User-Agent": "OrbitAIStudio/1.0"}
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(endpoint.rstrip("/") + path, data=data, headers=headers, method=method)
+    opener = urllib.request.build_opener(_NoRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with opener.open(request, timeout=60) as response:
             raw = response.read(MAX_HISTORY_BODY + 65536)
     except urllib.error.HTTPError as exc:
         try:
@@ -2196,6 +2282,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host", "").lower() != expected:
             self._json(403, {"error": "이 로컬 앱에서 시작된 요청만 허용됩니다."})
             return False
+        fetch_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        if fetch_site and fetch_site not in ("same-origin", "none"):
+            self._json(403, {"error": "외부 사이트에서 시작된 로컬 요청은 차단되었습니다."})
+            return False
         return True
 
     def _local_write(self) -> bool:
@@ -2206,6 +2296,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json(403, {"error": "이 로컬 앱에서 시작된 요청만 허용됩니다."})
             return False
         return True
+
+    def do_OPTIONS(self) -> None:
+        if not self._local_write():
+            return
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Orbit-Dev-Session")
+        self._security_headers()
+        self.end_headers()
 
     def _dev_mode_allowed(self) -> bool:
         if DEV_MODE_ENABLED:
@@ -2259,39 +2358,15 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/api/image-proxy":
             target_url = urllib.parse.parse_qs(parsed.query).get("url", [""])[0]
             try:
-                target_parsed = urllib.parse.urlsplit(target_url)
-                target_port = target_parsed.port
+                _assert_safe_public_https_url(target_url, allow_hosts=("search.pstatic.net",))
             except ValueError:
-                target_port = -1
-                target_parsed = urllib.parse.urlsplit("")
-            if (
-                not target_url
-                or len(target_url) > 2000
-                or any(ord(char) <= 32 or ord(char) == 127 for char in target_url)
-                or target_parsed.scheme != "https"
-                or (target_parsed.hostname or "").lower() != "search.pstatic.net"
-                or target_port not in (None, 443)
-                or target_parsed.username
-                or target_parsed.password
-            ):
                 self._json(400, {"error": "허용되지 않는 이미지 주소입니다."})
                 return
             class _AllowedImageRedirectHandler(urllib.request.HTTPRedirectHandler):
                 def redirect_request(self, req, fp, code, msg, headers, newurl):
                     try:
-                        redirect_parsed = urllib.parse.urlsplit(newurl)
-                        redirect_port = redirect_parsed.port
+                        _assert_safe_public_https_url(newurl, allow_hosts=("search.pstatic.net",))
                     except ValueError:
-                        return None
-                    if (
-                        redirect_parsed.scheme != "https"
-                        or (redirect_parsed.hostname or "").lower() != "search.pstatic.net"
-                        or redirect_port not in (None, 443)
-                        or redirect_parsed.username
-                        or redirect_parsed.password
-                        or len(newurl) > 2000
-                        or any(ord(char) <= 32 or ord(char) == 127 for char in newurl)
-                    ):
                         return None
                     return super().redirect_request(req, fp, code, msg, headers, newurl)
             opener = urllib.request.build_opener(_AllowedImageRedirectHandler())
@@ -2668,9 +2743,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             endpoint = endpoint.strip().rstrip("/")
             token = token.strip()
-            parsed_endpoint = urllib.parse.urlsplit(endpoint)
-            if parsed_endpoint.scheme != "https" or not parsed_endpoint.netloc or parsed_endpoint.username or parsed_endpoint.password or parsed_endpoint.query or parsed_endpoint.fragment or parsed_endpoint.path not in ("", "/"):
-                self._json(400, {"error": "AWS 앱 주소에는 HTTPS Lambda Function URL을 입력해 주세요."})
+            try:
+                _assert_safe_public_https_url(endpoint, require_root_path=True)
+            except ValueError as exc:
+                self._json(400, {"error": "AWS 앱 주소 보안 검증 실패: " + str(exc)})
                 return
             if len(token) < 32 or len(token) > 256 or any(ord(char) < 33 or ord(char) > 126 for char in token):
                 self._json(400, {"error": "개인 연결 암호 형식을 확인해 주세요."})

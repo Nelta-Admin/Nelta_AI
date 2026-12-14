@@ -91,27 +91,47 @@ def _read_body(event):
     return value
 
 
-_AUTH_FAILURES: list[float] = []
+_AUTH_FAILURES: dict[str, list[float]] = {}
 _AUTH_LOCK = threading.Lock()
 
 
-def _owner_id(headers):
+def _owner_id(headers, source_ip: str = ""):
+    ip_key = str(source_ip or "unknown")[:64]
     now = time.monotonic()
     with _AUTH_LOCK:
-        _AUTH_FAILURES[:] = [stamp for stamp in _AUTH_FAILURES if now - stamp < 60.0]
-        if len(_AUTH_FAILURES) >= 15:
+        if len(_AUTH_FAILURES) > 512:
+            for k in list(_AUTH_FAILURES.keys()):
+                recent = [s for s in _AUTH_FAILURES[k] if now - s < 60.0]
+                if recent:
+                    _AUTH_FAILURES[k] = recent
+                else:
+                    _AUTH_FAILURES.pop(k, None)
+        bucket = [stamp for stamp in _AUTH_FAILURES.get(ip_key, []) if now - stamp < 60.0]
+        if bucket:
+            _AUTH_FAILURES[ip_key] = bucket
+        else:
+            _AUTH_FAILURES.pop(ip_key, None)
+        if len(bucket) >= 15:
             raise OrbitError("연결 암호 입력 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.", 429)
     authorization = headers.get("authorization", "")
     supplied = authorization[7:].strip() if authorization.lower().startswith("bearer ") else ""
+    supplied_digest = hashlib.sha256(supplied.encode("utf-8")).digest() if supplied else b""
     matched = ""
     for secret in _SYNC_SECRETS:
-        if supplied and hmac.compare_digest(supplied, secret):
+        expected_digest = hashlib.sha256(secret.encode("utf-8")).digest()
+        if supplied and hmac.compare_digest(supplied_digest, expected_digest):
             matched = secret
             break
     if not matched:
         with _AUTH_LOCK:
-            _AUTH_FAILURES.append(now)
+            bucket = [stamp for stamp in _AUTH_FAILURES.get(ip_key, []) if now - stamp < 60.0]
+            bucket.append(now)
+            _AUTH_FAILURES[ip_key] = bucket
+            fail_count = len(bucket)
+        time.sleep(min(0.8, 0.15 * fail_count))
         raise OrbitError("클라우드 연결 암호가 올바르지 않습니다. 설정에서 다시 연결해 주세요.", 401)
+    with _AUTH_LOCK:
+        _AUTH_FAILURES.pop(ip_key, None)
     return hashlib.sha256(matched.encode("utf-8")).hexdigest()
 
 
@@ -908,7 +928,8 @@ def lambda_handler(event, context):
     if method == "GET" and not path.startswith("/api/"):
         return _assets(path) or _response(404, {"error": "페이지를 찾을 수 없습니다."})
     try:
-        owner = _owner_id(headers)
+        source_ip = str(event.get("requestContext", {}).get("http", {}).get("sourceIp") or headers.get("x-forwarded-for", "").split(",")[0].strip() or "unknown")
+        owner = _owner_id(headers, source_ip)
         query = event.get("queryStringParameters") or {}
         if method == "GET" and path == "/api/status":
             info = _list_server_configured_providers()
