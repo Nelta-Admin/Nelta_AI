@@ -1,4 +1,4 @@
-const CACHE_NAME = "orbit-shell-v43";
+const CACHE_NAME = "orbit-shell-v44";
 const APP_SHELL = ["/", "/styles.css", "/i18n.js", "/app-chat.js", "/app-dev.js", "/manifest.webmanifest", "/orbit.svg", "/orbit-256.png", "/orbit-512.png", "/orbit-splash-512.png", "/NeltaSans-Regular.woff2", "/NeltaSans-Bold.woff2"];
 
 self.addEventListener("install", (event) => {
