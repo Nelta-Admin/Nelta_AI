@@ -67,7 +67,7 @@ def _response(status: int, value, content_type="application/json; charset=utf-8"
         "cross-origin-opener-policy": "same-origin",
         "cross-origin-resource-policy": "same-origin",
         "permissions-policy": "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
-        "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "content-security-policy": "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     }
     if isinstance(body, bytes) and content_type.startswith(("image/", "font/")):
         return {"statusCode": status, "headers": headers, "body": base64.b64encode(body).decode("ascii"), "isBase64Encoded": True}

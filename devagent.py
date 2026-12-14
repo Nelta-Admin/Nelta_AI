@@ -1219,8 +1219,8 @@ def apply_plan(plan_id: str, user_confirmed: bool = False, plan_digest: str = ""
         and bool(expected_digest)
         and hmac.compare_digest(plan_digest, expected_digest)
     )
-    if not (digest_ok or plan.get("gemini_review_approved") or plan.get("auto_review_approved")):
-        raise AgentError("변경안을 적용하려면 미리보기 변경안 해시 확인 또는 리뷰어 [승인]이 필요합니다.")
+    if not digest_ok:
+        raise AgentError("변경안을 적용하려면 Diff 미리보기 사용자 확인(user_confirmed)과 변경안 해시(plan_digest) 일치가 필요합니다.")
     originals: dict[str, bytes] = plan["original_raw"]
     created: set[str] = plan["created_paths"]
     final_bytes: dict[str, bytes] = plan["final_bytes"]

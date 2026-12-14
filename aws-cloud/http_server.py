@@ -9,6 +9,18 @@ from urllib.parse import parse_qs, urlsplit
 import lambda_function
 
 
+def _extract_source_ip(handler: BaseHTTPRequestHandler, headers: dict[str, str]) -> str:
+    xff = str(headers.get("x-forwarded-for") or "").strip()
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first[:64]
+    addr = getattr(handler, "client_address", None)
+    if isinstance(addr, (tuple, list)) and addr and addr[0]:
+        return str(addr[0])[:64]
+    return "unknown"
+
+
 def _event(handler: BaseHTTPRequestHandler, allow_body: bool = True) -> dict:
     try:
         parsed = urlsplit(handler.path)
@@ -56,19 +68,20 @@ def _event(handler: BaseHTTPRequestHandler, allow_body: bool = True) -> dict:
         if len(raw) != length:
             raise lambda_function.OrbitError("요청 본문이 불완전합니다.", 400)
     query = {key: values[-1] for key, values in parse_qs(parsed.query, keep_blank_values=True).items() if values}
+    hdrs = {key.lower(): value for key, value in handler.headers.items()}
     return {
         "rawPath": parsed.path or "/",
         "queryStringParameters": query,
-        "headers": {key.lower(): value for key, value in handler.headers.items()},
+        "headers": hdrs,
         "body": base64.b64encode(raw).decode("ascii") if raw else "",
         "isBase64Encoded": bool(raw),
-        "requestContext": {"http": {"method": handler.command.upper()}},
+        "requestContext": {"http": {"method": handler.command.upper(), "sourceIp": _extract_source_ip(handler, hdrs)}},
     }
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "OrbitAIStudio"
+    server_version = "Nelta"
     sys_version = ""
 
     def log_message(self, _format: str, *args: object) -> None:
@@ -76,15 +89,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _security_headers(self, cache_control: str = "no-store") -> None:
         self.send_header("Cache-Control", cache_control)
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()")
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; "
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-            "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
-            "script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' data: https://fonts.gstatic.com; "
+            "script-src 'self'; object-src 'none'; "
             "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         )
 
@@ -127,7 +144,8 @@ class Handler(BaseHTTPRequestHandler):
         headers = event["headers"]
         try:
             if owner is None:
-                owner = lambda_function._owner_id(headers)
+                source_ip = str(event.get("requestContext", {}).get("http", {}).get("sourceIp") or _extract_source_ip(self, headers))
+                owner = lambda_function._owner_id(headers, source_ip)
             body = lambda_function._read_body(event)
             if not isinstance(body, dict):
                 raise lambda_function.OrbitError("요청 형식이 올바르지 않습니다.", 400)
@@ -236,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
         if is_api_path:
             headers = {key.lower(): value for key, value in self.headers.items()}
             try:
-                owner = lambda_function._owner_id(headers)
+                owner = lambda_function._owner_id(headers, _extract_source_ip(self, headers))
             except lambda_function.OrbitError as exc:
                 self._write_json(exc.status, {"error": str(exc)}, close=True)
                 return

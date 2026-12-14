@@ -108,7 +108,9 @@ DEV_PASS_FILE = APP_DATA / "dev-pass.json"
 DEV_PASSWORD_ITERATIONS = 310000
 _EPHEMERAL_DEV_PASSWORD = ""
 DEV_AUTH_LOCK = threading.RLock()
-DEV_SESSIONS: dict[str, float] = {}
+DEV_SESSIONS: dict[str, dict[str, float]] = {}
+DEV_SESSION_IDLE_SECONDS = 2 * 60 * 60
+DEV_SESSION_ABS_SECONDS = 8 * 60 * 60
 DEV_LOGIN_FAILURES: list[float] = []
 
 
@@ -160,14 +162,14 @@ def _issue_dev_session(password: str) -> tuple[str | None, str | None]:
             DEV_LOGIN_FAILURES.append(now)
             return None, "암호가 올바르지 않습니다."
         DEV_LOGIN_FAILURES.clear()
-        for token, expires in list(DEV_SESSIONS.items()):
-            if expires <= now:
+        for token, meta in list(DEV_SESSIONS.items()):
+            if meta["abs"] <= now or meta["idle"] <= now:
                 DEV_SESSIONS.pop(token, None)
         while len(DEV_SESSIONS) >= 4:
-            oldest = min(DEV_SESSIONS, key=DEV_SESSIONS.get)
+            oldest = min(DEV_SESSIONS, key=lambda k: DEV_SESSIONS[k]["abs"])
             DEV_SESSIONS.pop(oldest, None)
         token = secrets.token_urlsafe(32)
-        DEV_SESSIONS[token] = now + 8 * 60 * 60
+        DEV_SESSIONS[token] = {"abs": now + DEV_SESSION_ABS_SECONDS, "idle": now + DEV_SESSION_IDLE_SECONDS}
         return token, None
 
 
@@ -176,10 +178,11 @@ def _valid_dev_session(token: str) -> bool:
         return False
     now = time.monotonic()
     with DEV_AUTH_LOCK:
-        expires = DEV_SESSIONS.get(token, 0)
-        if expires <= now:
+        meta = DEV_SESSIONS.get(token)
+        if not meta or meta["abs"] <= now or meta["idle"] <= now:
             DEV_SESSIONS.pop(token, None)
             return False
+        meta["idle"] = min(meta["abs"], now + DEV_SESSION_IDLE_SECONDS)
         return True
 
 # API keys are kept in memory and, when enabled, in a Windows DPAPI-encrypted file.
@@ -878,8 +881,9 @@ def _mybox_request(token: str, method: str, path: str, payload: dict | None = No
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(MYBOX_API + path, data=data, headers=headers, method=method)
+    opener = urllib.request.build_opener(_NoRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with opener.open(request, timeout=timeout) as response:
             raw = response.read(MAX_HISTORY_BODY + 65536)
     except urllib.error.HTTPError as exc:
         try:
@@ -949,11 +953,16 @@ def _mybox_folder(token: str) -> str:
 def _mybox_read_sync_file(token: str, file_id: str) -> dict | None:
     result = _mybox_request(token, "GET", "/drive/files/" + urllib.parse.quote(file_id, safe="") + "/download")
     download_url = result.get("downloadUrl")
-    if not isinstance(download_url, str) or not download_url.startswith("https://"):
+    if not isinstance(download_url, str):
         raise MyBoxError("MYBOX 다운로드 주소가 올바르지 않습니다.")
-    request = urllib.request.Request(download_url, headers={"User-Agent": "OrbitAIStudio/1.0"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        _assert_safe_public_https_url(download_url)
+    except ValueError:
+        raise MyBoxError("MYBOX 다운로드 주소 보안 검증에 실패했습니다.") from None
+    request = urllib.request.Request(download_url, headers={"User-Agent": "OrbitAIStudio/1.0"})
+    opener = urllib.request.build_opener(_NoRedirectHandler())
+    try:
+        with opener.open(request, timeout=60) as response:
             raw = response.read(MAX_HISTORY_BODY + 65536)
     except (urllib.error.URLError, TimeoutError, OSError):
         raise MyBoxError("MYBOX 동기화 파일을 내려받지 못했습니다.") from None
@@ -972,8 +981,12 @@ def _mybox_upload_sync_file(token: str, folder_id: str, file_id: str, raw: bytes
         request_info["isOverwrite"] = True
     result = _mybox_request(token, "POST", "/drive/files", request_info)
     upload_url = result.get("uploadUrl")
-    if not isinstance(upload_url, str) or not upload_url.startswith("https://"):
+    if not isinstance(upload_url, str):
         raise MyBoxError("MYBOX 업로드 주소가 올바르지 않습니다.")
+    try:
+        _assert_safe_public_https_url(upload_url)
+    except ValueError:
+        raise MyBoxError("MYBOX 업로드 주소 보안 검증에 실패했습니다.") from None
     boundary = "----OrbitAIStudio" + uuid.uuid4().hex
     multipart = (
         ("--" + boundary + "\r\n").encode("ascii")
@@ -987,8 +1000,9 @@ def _mybox_upload_sync_file(token: str, folder_id: str, file_id: str, raw: bytes
         "Content-Length": str(len(multipart)),
         "User-Agent": "OrbitAIStudio/1.0",
     }, method="POST")
+    opener = urllib.request.build_opener(_NoRedirectHandler())
     try:
-        with urllib.request.urlopen(upload_request, timeout=90) as response:
+        with opener.open(upload_request, timeout=90) as response:
             response.read(64 * 1024)
     except urllib.error.HTTPError as exc:
         raise MyBoxError("MYBOX에 동기화 파일을 올리지 못했습니다. 저장 공간을 확인해 주세요.") from None
@@ -2124,8 +2138,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; "
-            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
-            "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' data: https://fonts.gstatic.com; "
             "script-src 'self'; object-src 'none'; "
             "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         )
@@ -2334,15 +2348,28 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get_all("Transfer-Encoding"):
             self._json(411, {"error": "Content-Length 헤더가 필요합니다."})
             return None
-        try:
-            length = int(self.headers.get("Content-Length", "0"))
-        except ValueError:
+        cl_values = [v.strip() for v in (self.headers.get_all("Content-Length") or []) if v.strip()]
+        if len(cl_values) > 1:
             self._json(400, {"error": "요청 형식이 올바르지 않습니다."})
             return None
+        if cl_values:
+            if not cl_values[0].isascii() or not cl_values[0].isdigit():
+                self._json(400, {"error": "요청 형식이 올바르지 않습니다."})
+                return None
+            length = int(cl_values[0])
+        else:
+            length = 0
         if length < 0 or length > max_bytes:
             self._json(413, {"error": "요청이 너무 큽니다."})
             return None
+        conn = getattr(self, "connection", None)
+        prev_timeout = None
+        timeout_set = False
         try:
+            if length and conn is not None:
+                prev_timeout = conn.gettimeout()
+                conn.settimeout(30.0)
+                timeout_set = True
             raw = self.rfile.read(length) if length else b""
             if len(raw) != length:
                 self._json(400, {"error": "요청 본문이 불완전합니다."})
@@ -2351,9 +2378,18 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(value, dict):
                 raise ValueError()
             return value
+        except TimeoutError:
+            self._json(408, {"error": "요청 본문 수신 시간이 초과되었습니다."})
+            return None
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
             self._json(400, {"error": "요청 형식이 올바르지 않습니다."})
             return None
+        finally:
+            if timeout_set and conn is not None:
+                try:
+                    conn.settimeout(prev_timeout)
+                except OSError:
+                    pass
 
     def do_GET(self) -> None:
         if not self._local_host():
