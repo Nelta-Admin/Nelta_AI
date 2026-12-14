@@ -851,7 +851,29 @@
       const VOL_MAP={low:0.14,normal:0.26,high:0.42};
       const SOUND_CD_MS={send:400,reply:1200,dev_done:1200,error:1200};
       const OS_CD_MS={reply:3000,dev_done:3000,error:12000};
-      const VIB_PATTERNS={reply:[28],dev_done:[35,55,45],error:[70,50,70]};
+      const VIB_PROFILES={
+        soft:{send:[10],reply:[22],dev_done:[24,45,32],error:[55,45,55]},
+        chime:{send:[8],reply:[14,35,20],dev_done:[14,32,16,32,26],error:[45,40,45]},
+        cockpit:{send:[12],reply:[14,24,18],dev_done:[14,22,14,22,28],error:[60,30,60]},
+        marimba:{send:[10],reply:[16,28,16,28,20],dev_done:[15,24,15,24,15,24,26],error:[50,35,50]},
+        pulse:{send:[18],reply:[42,50,48],dev_done:[48,55,58],error:[90,55,90]},
+        winter:{send:[8],reply:[10,30,12,30,18],dev_done:[10,26,10,26,12,26,22],error:[42,42,42]},
+        retro:{send:[10],reply:[18,20,28],dev_done:[16,18,16,18,16,18,36],error:[65,25,45,25,80]},
+      };
+      const getHapticPattern=(kind="reply",presetOverride)=>{
+        const raw=getPreset(presetOverride);
+        const key=raw==="off"?"soft":raw;
+        const prof=VIB_PROFILES[key]||VIB_PROFILES.soft;
+        return prof[kind]||prof.reply;
+      };
+      function playHaptic(kind="reply",opts={}){
+        const preview=Boolean(opts.preview);
+        if(!preview&&isQuietActive(opts))return false;
+        if(!hasVibrateApi()||!isVibrateOn())return false;
+        const pat=getHapticPattern(kind,opts.preset);
+        if(!pat)return false;
+        try{navigator.vibrate(pat);return true;}catch(_){return false;}
+      }
       const SAFE_ACTION_KEYS={
         chat:"notifyActionChat",
         auto:"notifyActionAuto",
@@ -1104,7 +1126,10 @@
       function trigger(kind,meta={}){
         const quiet=isQuietActive(meta);
         if(!quiet)playSound(kind,{preview:false,_hourOverride:meta._hourOverride});
-        if(kind==="send")return;
+        if(kind==="send"){
+          if(!quiet&&isMobileInputLayout())playHaptic("send",{_hourOverride:meta._hourOverride});
+          return;
+        }
         const bg=Boolean(document.hidden||(typeof document.hasFocus==="function"&&!document.hasFocus()));
         if(!bg)return;
         if(kind==="reply"&&(Number(meta.elapsedMs)||0)<3000)return;
@@ -1113,9 +1138,7 @@
         if(kind==="reply")document.title="("+unreadCount+") "+baseTitle;
         else document.title="["+copy.titleTag+"] "+baseTitle;
         try{if(typeof navigator!=="undefined"&&typeof navigator.setAppBadge==="function")navigator.setAppBadge(unreadCount).catch(()=>{});}catch(_){}
-        if(!quiet&&hasVibrateApi()&&isVibrateOn()&&VIB_PATTERNS[kind]){
-          try{navigator.vibrate(VIB_PATTERNS[kind]);}catch(_){}
-        }
+        if(!quiet)playHaptic(kind,{_hourOverride:meta._hourOverride});
         const now=Date.now();
         const cd=OS_CD_MS[kind]||3000;
         if((now-(lastOsAt[kind]||0))>=cd){
@@ -1182,6 +1205,7 @@
         const cur=getPreset();
         const usePreset=cur==="off"?"soft":cur;
         playSound("dev_done",{preview:true,preset:usePreset});
+        playHaptic("dev_done",{preview:true,preset:usePreset});
         if(cur==="off"){
           const d=I18N[uiLang]||I18N.ko;
           showToast(d.notifyPreviewMutedToast||"효과음이 ‘끔’ 상태여서 기본 톤으로 1회 시연했어요.");
@@ -1198,7 +1222,7 @@
         syncUi();
       }
 
-      return {init,syncUi,playSound,trigger,preview,clearAttention,getPreset,getVolume};
+      return {init,syncUi,playSound,playHaptic,getHapticPattern,trigger,preview,clearAttention,getPreset,getVolume};
     })();
     window.NeltaNotify=NeltaNotify;
     function playUiSound(kind,preview=false){
@@ -2298,7 +2322,7 @@
     $("quickLang").addEventListener("click",()=>{const order=["ko","en","ja"];const next=order[(order.indexOf(uiLang)+1)%order.length];if($("languageSelect"))$("languageSelect").value=next;applyLanguage(next);scheduleSettingsSave();showToast((I18N[next]||I18N.ko).langChanged);});
     $("themeSelect").addEventListener("change",()=>{applyTheme($("themeSelect").value);scheduleSettingsSave();});
     $("backgroundSelect").addEventListener("change",()=>{applyBackground($("backgroundSelect").value);scheduleSettingsSave();});
-    $("soundPreset").addEventListener("change",()=>{scheduleSettingsSave();if($("soundPreset").value!=="off")NeltaNotify.playSound("reply",{preset:$("soundPreset").value,preview:true});});$("previewSound").addEventListener("click",()=>NeltaNotify.preview());$("lockPortrait").addEventListener("click",tryLockPortrait);
+    $("soundPreset").addEventListener("change",()=>{scheduleSettingsSave();if($("soundPreset").value!=="off"){NeltaNotify.playSound("reply",{preset:$("soundPreset").value,preview:true});NeltaNotify.playHaptic("reply",{preset:$("soundPreset").value,preview:true});}});$("previewSound").addEventListener("click",()=>NeltaNotify.preview());$("lockPortrait").addEventListener("click",tryLockPortrait);
     $("enterMode").addEventListener("change",()=>{scheduleSettingsSave();updateComposerHint();});
     $("rememberKeys").addEventListener("change",async()=>{const button=$("saveKey"),nextChecked=$("rememberKeys").checked;button.disabled=true;try{if(CLOUD_MODE)migrateDeviceKeys(nextChecked);await saveSettingsNow();showToast(nextChecked?(CLOUD_MODE?"API 키를 이 기기에 기억하도록 설정했어요.":"API 키를 암호화 저장하도록 설정했어요."):"앱을 종료하면 API 키가 삭제됩니다.");}catch(error){$("rememberKeys").checked=!nextChecked;showToast(error.message||"설정을 저장하지 못했습니다.");}finally{button.disabled=false;}});
     $("exportChats").addEventListener("click",exportConversations);
