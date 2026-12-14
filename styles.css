@@ -1180,10 +1180,6 @@
       min-height:52px;padding:8px 14px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
       border-bottom:1px solid var(--dev-border);background:var(--dev-surface);position:relative;
     }
-    #developerDialog .dev-cockpit-head::before{
-      content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
-      background:linear-gradient(180deg,var(--dev-accent),var(--dev-accent-2));
-    }
     #developerDialog .dev-head-brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
     #developerDialog .dev-nelta-badge{width:18px;height:18px;flex:none;display:grid;place-items:center}
     #developerDialog .dev-nelta-badge svg{width:18px;height:18px;display:block}
@@ -1424,10 +1420,6 @@
       min-height:50px;padding:8px 14px 8px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;
       border-bottom:1px solid var(--set-border);background:var(--set-surface);position:relative;flex:none;
     }
-    #settingsDialog .settings-cockpit-head::before{
-      content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
-      background:linear-gradient(180deg,var(--set-accent),var(--set-accent-2));
-    }
     #settingsDialog .settings-head-brand{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
     #settingsDialog .settings-nelta-badge{width:18px;height:18px;flex:none;display:grid;place-items:center}
     #settingsDialog .settings-nelta-badge svg{width:18px;height:18px;display:block}
@@ -1459,9 +1451,6 @@
     #settingsDialog .settings-tab:hover{background:var(--set-surface-2);color:var(--set-ink)}
     #settingsDialog .settings-tab.is-active{
       background:var(--set-accent-soft);border-color:var(--set-accent-border);color:var(--set-ink);
-    }
-    #settingsDialog .settings-tab.is-active::before{
-      content:"";position:absolute;left:0;top:7px;bottom:7px;width:2.5px;border-radius:999px;background:var(--set-accent);
     }
     #settingsDialog .settings-tab.is-active .set-ico{color:var(--set-accent)}
     #settingsDialog .set-tab-mob{display:none}
