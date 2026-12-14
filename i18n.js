@@ -14,6 +14,7 @@
         cmdNewChat:"새 대화 시작",cmdOpenSettings:"앱 설정 열기",cmdOpenDev:"개발 모드 열기",cmdOpenKeys:"API 키 관리",cmdToggleSearch:"웹 검색 전환",cmdGeminiHandoff:"Gemini로 질문",
         cmdThemeDark:"다크 테마",cmdThemeLight:"라이트 테마",cmdThemeWinter:"겨울 (Nelta Crystal Fold)",
         cmdToastDark:"다크 테마를 적용했어요.",cmdToastLight:"라이트 테마를 적용했어요.",cmdToastWinter:"겨울 테마 (Nelta Crystal Fold)를 적용했어요.",cmdToastModel:"모델 전환: ",
+        cmdVoiceInput:"음성으로 질문하기",voiceInputTitle:"음성으로 질문하기 (마이크)",voiceListening:"듣고 있어요… (눌러서 중지)",voiceUnsupported:"이 브라우저는 음성 입력을 지원하지 않습니다.",voiceNoPerm:"마이크 권한이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.",voiceNoSpeech:"음성이 감지되지 않았습니다. 다시 눌러 말씀해 주세요.",voiceSpeak:"읽어주기",voiceStopSpeak:"읽기 중지",voiceTtsUnsupported:"이 브라우저는 음성 읽기를 지원하지 않습니다.",
         historyTitle:"대화 기록",newChat:"＋ 새 대화",historySearch:"대화 제목 검색",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"모델 구성",provider:"제공사",modelId:"모델 ID",
         modelPlaceholder:"모델 목록 불러오기",modelHelp:"모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.",
@@ -127,6 +128,7 @@
         cmdNewChat:"Start New Chat",cmdOpenSettings:"Open Settings",cmdOpenDev:"Open Developer Mode",cmdOpenKeys:"API Key Manager",cmdToggleSearch:"Toggle Web Search",cmdGeminiHandoff:"Ask Gemini",
         cmdThemeDark:"Dark Theme",cmdThemeLight:"Light Theme",cmdThemeWinter:"Winter (Nelta Crystal Fold)",
         cmdToastDark:"Switched to Dark theme.",cmdToastLight:"Switched to Light theme.",cmdToastWinter:"Switched to Winter (Nelta Crystal Fold).",cmdToastModel:"Model switched: ",
+        cmdVoiceInput:"Voice Input (Microphone)",voiceInputTitle:"Ask by voice (Microphone)",voiceListening:"Listening… (Tap to stop)",voiceUnsupported:"Voice input is not supported in this browser.",voiceNoPerm:"Microphone permission is blocked. Allow it in browser settings.",voiceNoSpeech:"No speech detected. Tap again to speak.",voiceSpeak:"Read aloud",voiceStopSpeak:"Stop reading",voiceTtsUnsupported:"Text-to-speech is not supported in this browser.",
         historyTitle:"Conversations",newChat:"＋ New Chat",historySearch:"Search conversations",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"Model Setup",provider:"Provider",modelId:"Model ID",
         modelPlaceholder:"Load model list",modelHelp:"Type a model ID directly or click ↻ to load available models.",
@@ -240,6 +242,7 @@
         cmdNewChat:"新しい会話を開始",cmdOpenSettings:"アプリ設定を開く",cmdOpenDev:"開発モードを開く",cmdOpenKeys:"APIキー管理",cmdToggleSearch:"Web検索を切替",cmdGeminiHandoff:"Geminiに質問",
         cmdThemeDark:"ダークテーマ",cmdThemeLight:"ライトテーマ",cmdThemeWinter:"冬テーマ (Nelta Crystal Fold)",
         cmdToastDark:"ダークテーマに切り替えました。",cmdToastLight:"ライトテーマに切り替えました。",cmdToastWinter:"冬テーマ (Nelta Crystal Fold) を適用しました。",cmdToastModel:"モデル切替: ",
+        cmdVoiceInput:"音声で質問する",voiceInputTitle:"音声で質問する (マイク)",voiceListening:"聞き取り中… (タップで停止)",voiceUnsupported:"このブラウザは音声入力に対応していません。",voiceNoPerm:"マイク権限がブロックされています。ブラウザ設定で許可してください。",voiceNoSpeech:"音声が検出されませんでした。もう一度お試しください。",voiceSpeak:"読み上げ",voiceStopSpeak:"停止",voiceTtsUnsupported:"このブラウザは音声読み上げに対応していません。",
         historyTitle:"会話履歴",newChat:"＋ 新しい会話",historySearch:"会話タイトルを検索",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"モデル設定",provider:"プロバイダー",modelId:"モデルID",
         modelPlaceholder:"モデル一覧を読み込む",modelHelp:"モデルIDを直接入力するか、↻で利用可能なモデルを取得してください。",
@@ -375,6 +378,11 @@
       setPh("cmdPaletteInput",d.cmdPlaceholder);setText("cmdPaletteEmpty",d.cmdEmpty);
       setText("cmdHintMove",d.cmdHintMove);setText("cmdHintRun",d.cmdHintRun);setText("cmdHintClose",d.cmdHintClose);
       if(window.NeltaPalette?.isOpen?.())window.NeltaPalette.render();
+      if(window.NeltaVoice?.syncMicBtn)window.NeltaVoice.syncMicBtn();
+      document.querySelectorAll(".speak-msg-btn").forEach((b)=>{
+        const lbl=b.querySelector(".ui-btn-label");
+        if(lbl)lbl.textContent=b.classList.contains("is-speaking")?(d.voiceStopSpeak||"읽기 중지"):(d.voiceSpeak||"읽어주기");
+      });
       setText('label[for="provider"]',d.provider);setPh("model",d.modelPlaceholder);
       setText('label[for="reasoningEffort"]',d.reasoning);setSelectOptionLabels("reasoningEffort",d.reasoningOpts);
       setText('label[for="compareProvider"]',d.compareProvider);setText('label[for="compareReasoningEffort"]',d.compareReasoning);

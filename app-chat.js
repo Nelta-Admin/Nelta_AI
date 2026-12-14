@@ -493,6 +493,12 @@
         const tools=document.createElement("div");tools.className="message-tools";const copy=document.createElement("button");copy.textContent="복사";
         copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(entry.text);showToast("답변을 복사했어요.");}catch(_){showToast("클립보드에 복사하지 못했어요.");}});
         tools.append(copy);
+        const speakBtn=document.createElement("button");speakBtn.type="button";speakBtn.className="speak-msg-btn";speakBtn.setAttribute("aria-pressed","false");
+        speakBtn.append(createUiSvg("volume","ui-ico"));
+        const speakLbl=document.createElement("span");speakLbl.className="ui-btn-label";speakLbl.textContent=(I18N[uiLang]?.voiceSpeak)||"읽어주기";
+        speakBtn.append(speakLbl);
+        speakBtn.addEventListener("click",()=>{if(window.NeltaVoice)window.NeltaVoice.toggleSpeak(()=>entry.text,speakBtn);});
+        tools.append(speakBtn);
         if(entry.action){
           const activate=document.createElement("button");activate.className="activate-second-ai";activate.textContent=entry.action.reviewed?"최종 답변 다시 시도":"두 번째 AI 활성화";
           activate.title="두 번째 AI가 초안을 검토하고 주 AI가 최종 답변을 작성합니다.";
@@ -531,6 +537,9 @@
       else if(kind==="code"){add("path",{d:"M5.5 4.8 2.4 8l3.1 3.2M10.5 4.8 13.6 8l-3.1 3.2M9.2 3.2 6.8 12.8"});}
       else if(kind==="cpu"){add("rect",{x:4.4,y:4.4,width:7.2,height:7.2,rx:1.2});add("path",{d:"M6.5 2.4v2M9.5 2.4v2M6.5 11.6v2M9.5 11.6v2M2.4 6.5h2M2.4 9.5h2M11.6 6.5h2M11.6 9.5h2"});}
       else if(kind==="chat"){add("path",{d:"M3 4.2A1.4 1.4 0 0 1 4.4 2.8h7.2A1.4 1.4 0 0 1 13 4.2v5.4a1.4 1.4 0 0 1-1.4 1.4H6.4L3.2 13.2V4.2Z"});}
+      else if(kind==="mic"){add("rect",{x:5.6,y:2,width:4.8,height:7.4,rx:2.4});add("path",{d:"M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2V14M5.8 14h4.4"});}
+      else if(kind==="volume"){add("path",{d:"M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3Z"});add("path",{d:"M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 4a5.5 5.5 0 0 1 0 8"});}
+      else if(kind==="stop"){add("rect",{x:4,y:4,width:8,height:8,rx:1.5,fill:"currentColor"});}
       else{add("circle",{cx:8,cy:8,r:5.8});add("path",{d:"M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"});}
       return svg;
     }
@@ -700,6 +709,7 @@
       $("historyCount").textContent="대화 자동 저장이 켜져 있습니다. 저장된 대화 "+conversations.length+"개"+limitNote;
     }
     function clearDisplayedChat(){
+      if(window.NeltaVoice)window.NeltaVoice.stopSpeak();
       messages=[];visibleEntries=[];messageList.replaceChildren();$("welcome").hidden=false;
       $("chatTitle").textContent="새 대화";$("threadSaveState").textContent="새 대화";updateChatConfigSubtitle();
     }
@@ -2099,6 +2109,7 @@
       document.querySelectorAll(".activate-second-ai").forEach((button)=>{button.disabled=true;button.textContent="이전 답변";button.title="새 대화가 시작되어 이 답변은 더 이상 검토할 수 없습니다.";});
       visibleEntries.forEach((entry)=>{if(entry.action)delete entry.action;});
       const chatStartedAt=Date.now();
+      if(window.NeltaVoice)window.NeltaVoice.stopDictation();
       NeltaNotify.trigger("send");$("welcome").hidden=true;$("chatTitle").textContent=messages.some((item)=>item.role==="user")?"대화 중":prompt.slice(0,35);
       $("chatSubtitle").textContent=providers[primary.provider].name+" · "+primary.model+" · 추론 "+effortLabel;
       messages.push({role:"user",content:prompt});appendMessage("user",prompt);
@@ -2481,6 +2492,7 @@
         }
         cmds.push({id:"act-keys",cat:catQuick,icon:"key",title:d.cmdOpenKeys||"API 키 관리",keywords:"api key keys credentials 키 관리",opensModal:true,run:()=>openKeys()});
         cmds.push({id:"act-search",cat:catQuick,icon:"globe",title:d.cmdToggleSearch||"웹 검색 전환",keywords:"web search tavily brave naver 웹 검색",pill:webSearchEnabled?"ON":"OFF",pillOn:webSearchEnabled,opensModal:false,run:()=>setWebSearchEnabled(!webSearchEnabled,true)});
+        cmds.push({id:"act-voice",cat:catQuick,icon:"mic",title:d.cmdVoiceInput||"음성으로 질문하기",keywords:"voice mic speech dictate 음성 마이크",opensModal:false,run:()=>{if(window.NeltaVoice)window.NeltaVoice.toggleDictation();}});
         cmds.push({id:"act-gemini",cat:catQuick,icon:"sparkles",title:d.cmdGeminiHandoff||"Gemini로 질문",keywords:"gemini handoff google 제미나이",opensModal:true,run:()=>startGeminiHandoff()});
 
         const isLight=document.body.classList.contains("theme-light");
@@ -2683,12 +2695,150 @@
       return {init,open,close,toggle,render,isOpen:()=>Boolean(getDialog()?.open)};
     })();
     window.NeltaPalette=NeltaPalette;
+    /* ===== Nelta Voice Engine (0KB Web Speech STT + TTS, PC & Mobile PWA) ===== */
+    const NeltaVoice=(()=>{
+      let recognition=null,listening=false,basePrompt="",activeSpeakBtn=null,initialized=false;
+      const langTag=()=>uiLang==="en"?"en-US":(uiLang==="ja"?"ja-JP":"ko-KR");
+      const getSpeechCtor=()=>window.SpeechRecognition||window.webkitSpeechRecognition||null;
+
+      function cleanTextForSpeech(raw){
+        let s=String(raw||"");
+        const codeTag=uiLang==="en"?" code block ":(uiLang==="ja"?" コードブロック ":" 코드 블록 ");
+        s=s.replace(/```[\s\S]*?```/g,codeTag);
+        s=s.replace(/`([^`]+)`/g,"$1");
+        s=s.replace(/!\[([^\]]*)\]\([^)]+\)/g,"$1");
+        s=s.replace(/\[([^\]]+)\]\([^)]+\)/g,"$1");
+        s=s.replace(/https?:\/\/\S+/g,"");
+        s=s.replace(/^#{1,6}\s+/gm,"");
+        s=s.replace(/[*_~>|]/g," ");
+        s=s.replace(/\s+/g," ").trim();
+        return s.slice(0,4000);
+      }
+
+      function syncMicBtn(){
+        const btn=$("voiceInputBtn");if(!btn)return;
+        const d=I18N[uiLang]||I18N.ko;
+        btn.classList.toggle("is-listening",listening);
+        btn.setAttribute("aria-pressed",listening?"true":"false");
+        btn.title=listening?(d.voiceListening||"듣고 있어요… (눌러서 중지)"):(d.voiceInputTitle||"음성으로 질문하기 (마이크)");
+        btn.setAttribute("aria-label",btn.title);
+      }
+
+      function setSpeakBtnState(btn,speaking){
+        if(!btn)return;
+        const d=I18N[uiLang]||I18N.ko;
+        btn.classList.toggle("is-speaking",speaking);
+        btn.setAttribute("aria-pressed",speaking?"true":"false");
+        btn.replaceChildren();
+        btn.append(createUiSvg(speaking?"stop":"volume","ui-ico"));
+        const lbl=document.createElement("span");lbl.className="ui-btn-label";
+        lbl.textContent=speaking?(d.voiceStopSpeak||"읽기 중지"):(d.voiceSpeak||"읽어주기");
+        btn.append(lbl);
+      }
+
+      function stopSpeak(){
+        try{if(window.speechSynthesis&&typeof window.speechSynthesis.cancel==="function")window.speechSynthesis.cancel();}catch(_){}
+        if(activeSpeakBtn){setSpeakBtnState(activeSpeakBtn,false);activeSpeakBtn=null;}
+      }
+
+      function toggleSpeak(textOrGetter,btn){
+        const d=I18N[uiLang]||I18N.ko;
+        if(!window.speechSynthesis||typeof window.SpeechSynthesisUtterance!=="function"){
+          showToast(d.voiceTtsUnsupported||"이 브라우저는 음성 읽기를 지원하지 않습니다.");
+          return false;
+        }
+        const wasSame=Boolean(activeSpeakBtn&&activeSpeakBtn===btn);
+        stopSpeak();
+        if(wasSame)return false;
+        const raw=typeof textOrGetter==="function"?textOrGetter():textOrGetter;
+        const spoken=cleanTextForSpeech(raw);
+        if(!spoken)return false;
+        try{
+          const utt=new SpeechSynthesisUtterance(spoken);
+          const tag=langTag();
+          utt.lang=tag;utt.rate=1.03;
+          const voices=window.speechSynthesis.getVoices?.()||[];
+          const exact=voices.find((v)=>String(v.lang||"").toLowerCase()===tag.toLowerCase())
+            ||voices.find((v)=>String(v.lang||"").toLowerCase().startsWith(tag.slice(0,2).toLowerCase()));
+          if(exact)utt.voice=exact;
+          activeSpeakBtn=btn||null;
+          setSpeakBtnState(activeSpeakBtn,true);
+          const finish=()=>{if(activeSpeakBtn===btn){setSpeakBtnState(btn,false);activeSpeakBtn=null;}};
+          utt.onend=finish;utt.onerror=finish;
+          window.speechSynthesis.speak(utt);
+          return true;
+        }catch(_){
+          stopSpeak();
+          return false;
+        }
+      }
+
+      function stopDictation(){
+        if(recognition){try{recognition.stop();}catch(_){}}
+        listening=false;syncMicBtn();
+      }
+
+      function toggleDictation(){
+        const d=I18N[uiLang]||I18N.ko;
+        if(listening){stopDictation();return false;}
+        const Ctor=getSpeechCtor();
+        if(!Ctor){
+          showToast(d.voiceUnsupported||"이 브라우저는 음성 입력을 지원하지 않습니다.");
+          return false;
+        }
+        stopSpeak();
+        const promptEl=$("prompt");
+        basePrompt=promptEl?promptEl.value.trimEnd():"";
+        try{
+          const rec=new Ctor();
+          rec.lang=langTag();rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;
+          recognition=rec;listening=true;syncMicBtn();
+          rec.onresult=(event)=>{
+            let transcript="";
+            for(let i=event.resultIndex||0;i<event.results.length;i++){
+              transcript+=event.results[i]?.[0]?.transcript||"";
+            }
+            const clean=transcript.trim();
+            if(promptEl&&clean){
+              promptEl.value=basePrompt?(basePrompt+" "+clean):clean;
+              promptEl.dispatchEvent(new Event("input",{bubbles:true}));
+            }
+          };
+          rec.onerror=(event)=>{
+            const code=String(event?.error||"");
+            listening=false;recognition=null;syncMicBtn();
+            if(code==="not-allowed"||code==="service-not-allowed")showToast(d.voiceNoPerm||"마이크 권한이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.");
+            else if(code==="no-speech")showToast(d.voiceNoSpeech||"음성이 감지되지 않았습니다. 다시 눌러 말씀해 주세요.");
+          };
+          rec.onend=()=>{
+            listening=false;recognition=null;syncMicBtn();
+            if(promptEl&&promptEl.value.trim())promptEl.focus();
+          };
+          rec.start();
+          return true;
+        }catch(_){
+          listening=false;recognition=null;syncMicBtn();
+          showToast(d.voiceUnsupported||"음성 입력을 시작하지 못했습니다.");
+          return false;
+        }
+      }
+
+      function init(){
+        if(initialized)return;initialized=true;
+        $("voiceInputBtn")?.addEventListener("click",()=>toggleDictation());
+        window.addEventListener("pagehide",()=>{stopDictation();stopSpeak();});
+        syncMicBtn();
+      }
+
+      return {init,toggleDictation,stopDictation,toggleSpeak,stopSpeak,cleanTextForSpeech,syncMicBtn,isListening:()=>listening,isSpeaking:()=>Boolean(activeSpeakBtn)};
+    })();
+    window.NeltaVoice=NeltaVoice;
     async function initializeConnectivity(){
       if(CLOUD_MODE){
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;
