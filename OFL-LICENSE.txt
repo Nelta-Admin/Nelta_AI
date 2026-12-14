@@ -1,0 +1,17 @@
+Nelta Sans (B2 Fold-Cut) — Font License Notice
+==============================================
+
+Nelta Sans is a custom derivative brand typeface built for Nelta, derived from
+Paperlogy (SIL Open Font License 1.1) with custom 95% architectural proportion
+scaling, 27.5-degree Nelta Fold bevel cuts on Hangul stem/crown/bar terminals,
+and bespoke 62.5-degree Latin, tabular numeral, and Delta (Δ) glyph geometry.
+
+License: SIL Open Font License, Version 1.1 (OFL-1.1)
+Full license text: https://openfontlicense.org/open-font-license-official-text/
+
+Summary of OFL-1.1 permissions & conditions:
+- Free for personal and commercial use, embedding in web/desktop/mobile apps,
+  modification, and redistribution.
+- The font files themselves may not be sold by themselves.
+- Any modified or redistributed version must retain this OFL-1.1 notice and
+  may not use any Reserved Font Name of upstream projects.

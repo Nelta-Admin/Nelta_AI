@@ -1,0 +1,1082 @@
+﻿<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>Nelta</title>
+  <meta name="theme-color" content="#090b10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/png" sizes="48x48" href="/orbit-256.png?v=nelta4">
+  <link rel="icon" type="image/png" sizes="256x256" href="/orbit-256.png?v=nelta4">
+  <link rel="icon" type="image/png" sizes="512x512" href="/orbit-512.png?v=nelta8">
+  <link rel="apple-touch-icon" href="/orbit-512.png?v=nelta8">
+  <link rel="shortcut icon" href="/orbit.ico?v=nelta4">
+  <link rel="manifest" href="/manifest.webmanifest?v=nelta8">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/styles.css?v=nelta13">
+</head>
+<body>
+  <canvas id="neltaSnowCanvas" aria-hidden="true"></canvas>
+  <div class="shell">
+    <header>
+      <div class="brand" id="neltaBrandTrigger" title="Nelta (5번 클릭하면 겨울 이스터에그)"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none" aria-hidden="true"><defs><linearGradient id="nelta-hdr-a" x1="31" y1="40" x2="150" y2="216" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color:var(--nelta-a1,#F1F5F9)"/><stop offset="100%" style="stop-color:var(--nelta-a2,#94A3B8)"/></linearGradient><linearGradient id="nelta-hdr-b" x1="139" y1="40" x2="225" y2="216" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color:var(--nelta-b1,#FF5A36)"/><stop offset="100%" style="stop-color:var(--nelta-b2,#FF8A4C)"/></linearGradient></defs><path d="M31 216 L122.7 40 L145.7 84.1 L95.7 180 L149.9 180 L168.6 216 Z" fill="url(#nelta-hdr-a)"/><path d="M139.2 128 L185 216 L225 216 L225 40 L185 40 L185 128 L162.1 84 Z" fill="url(#nelta-hdr-b)"/><path class="nelta-egg-crystal" d="M122.8 138.5 L126.5 151.6 L139.7 148.2 L130.2 158.0 L139.7 167.8 L126.5 164.4 L122.8 177.5 L119.1 164.4 L105.9 167.8 L115.4 158.0 L105.9 148.2 L119.1 151.6 Z" fill="#F59E0B"/></svg></div><span class="brand-copy">Nelta</span></div>
+      <div class="top-actions"><button class="button menu-toggle" id="menuToggle" type="button" aria-controls="sidePanel" aria-expanded="false"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg><span class="ui-btn-label">메뉴</span></button><span class="save-state" id="saveState">자동 저장</span><span class="local-pill" id="localPill">이 기기에서만 실행</span><button class="button cmd-trigger-btn" id="openCommandPalette" type="button" title="명령 팔레트 열기 (Ctrl+K)"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1"/></svg><span class="ui-btn-label">명령</span><kbd class="kbd-chip">Ctrl+K</kbd></button><button class="button lang-pill" id="quickLang" type="button" title="언어 전환 · Language"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"/></svg><span class="ui-btn-label">KO</span></button><button class="button" id="openDeveloper" type="button"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.5 3.5 3.5L3 11.5M8.2 11.5h4.8"/></svg><span class="ui-btn-label">개발 모드</span></button><button class="button" id="openSettings" type="button"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h10M3 8h10M3 11.5h10"/><circle cx="6" cy="4.5" r="1.4" fill="currentColor"/><circle cx="10.5" cy="8" r="1.4" fill="currentColor"/><circle cx="7" cy="11.5" r="1.4" fill="currentColor"/></svg><span class="ui-btn-label">설정</span></button></div>
+    </header>
+    <div class="layout">
+      <aside id="sidePanel" aria-label="대화 기록과 모델 설정">
+        <div class="history-panel"><div class="history-head"><strong>대화 기록</strong><button class="button new-chat-button" id="newChat">＋ 새 대화</button></div><input class="history-search" id="historySearch" type="text" placeholder="대화 제목 검색"><div class="history-list" id="historyList"><div class="history-empty">저장된 대화가 없습니다.</div></div></div>
+        <div class="side-divider"></div>
+        <div class="eyebrow">MODEL WORKSPACE</div><h2 class="side-title">모델 구성</h2>
+        <div class="chat-presets-box">
+          <div class="chat-presets-head">
+            <span id="chatPresetsTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span class="ui-btn-label">용도별 추천 세팅</span></span>
+            <button class="mini-help-btn" id="chatPresetHelpBtn" type="button" aria-expanded="false" aria-controls="chatPresetHelpCard" title="용도별 추천 세팅 설명 보기">?</button>
+          </div>
+          <div class="inline-help-card" id="chatPresetHelpCard" hidden style="margin:4px 0 8px">
+            <div class="inline-help-head"><strong id="chatPresetHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">채팅 용도별 추천 세팅</span></strong><button class="dev-mode-help-close" id="chatPresetHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+            <ul>
+              <li><b>빠른 일상</b> — 번역·요약·간단 질문용. 초저가 <code>엠버 1.1(muse-ember-1.1)</code> 우선 + <code>low</code> 강도로 빠르고 저렴하게 답합니다.</li>
+              <li><b>글쓰기·정리</b> — 문서 작성·아이디어 정리용. <code>엠버 1.1(muse-ember-1.1)</code> 우선 + <code>medium</code> 강도를 적용합니다.</li>
+              <li><b>깊은 분석</b> — 복잡한 고민·논리 검토용. <code>엠버 1.1(muse-ember-1.1)</code> 우선 + <code>high</code> 강도로 전환합니다.</li>
+            </ul>
+          </div>
+          <div class="chat-presets" id="chatPresets">
+            <button class="preset-chip" type="button" data-chat-preset="quick" title="엠버 1.1(muse-ember-1.1) 우선 · low 강도 (초저가 빠른 답변)"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span class="chip-label">빠른 일상</span></button>
+            <button class="preset-chip" type="button" data-chat-preset="balanced" title="엠버 1.1(muse-ember-1.1) 우선 · medium 강도 (글쓰기·정리)"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.8a1.6 1.6 0 0 1 2.2 2.2L6 12.4 3 13l.6-3 7.6-7.2Z"/></svg><span class="chip-label">글쓰기·정리</span></button>
+            <button class="preset-chip" type="button" data-chat-preset="deep" title="엠버 1.1(muse-ember-1.1) 우선 · high 강도 (깊은 분석)"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.4"/><path d="m10.5 10.5 3 3"/></svg><span class="chip-label">깊은 분석</span></button>
+          </div>
+        </div>
+        <label class="field-label" for="provider">제공사</label>
+        <select id="provider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta">Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
+        <label class="field-label" for="model">모델 ID <span id="modelCount" style="font-weight:500;color:#89968f"></span></label>
+        <div class="model-row"><input id="model" type="text" list="modelOptions" placeholder="모델 목록 불러오기"><datalist id="modelOptions"></datalist><button class="button" id="loadModels" title="모델 목록 새로고침" aria-label="모델 목록 새로고침">↻</button></div>
+        <p class="model-help">모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.</p>
+        <div id="reasoningField" hidden>
+          <div class="help-label-row">
+            <label class="field-label" for="reasoningEffort">추론 강도</label>
+            <button class="mini-help-btn" id="reasoningHelpBtn" type="button" aria-expanded="false" aria-controls="reasoningHelpCard" title="추론 강도 차이 보기">?</button>
+          </div>
+          <div class="inline-help-card" id="reasoningHelpCard" hidden>
+            <div class="inline-help-head"><strong id="reasoningHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">추론 강도는 어떻게 고르나요?</span></strong><button class="dev-mode-help-close" id="reasoningHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+            <ul>
+              <li><b>auto (기본 추천)</b> — 질문 난이도에 맞춰 자동으로 강도를 조절합니다(추가 호출 없음).</li>
+              <li><b>low / medium</b> — 빠르고 토큰·할당량을 아낍니다. <code>엠버</code> 워커는 <code>medium</code>이 가성비가 가장 좋습니다.</li>
+              <li><b>high</b> — 복잡한 버그 분석이나 코드 설계처럼 깊이 생각해야 할 때 적합합니다.</li>
+              <li><b>xhigh / max</b> — 토큰을 많이 쓰며, 일부 모델(엠버 등)은 막히면 무한 사고에 빠질 수 있어 꼭 필요할 때만 추천합니다.</li>
+            </ul>
+          </div>
+          <select id="reasoningEffort">
+            <option value="auto" selected>자동 · 가성비</option>
+            <option value="low">low · 낮음</option>
+            <option value="medium">medium · 보통</option>
+            <option value="high">high · 높음</option>
+            <option value="xhigh">xhigh · 매우 높음</option>
+            <option value="max">max · 최대</option>
+          </select>
+          <p class="model-help">자동은 추가 API 호출 없이 요청 난도를 보고 강도를 조절합니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
+        </div>
+        <div class="side-divider"></div>
+        <div class="side-help-row">
+          <button class="button key-button" id="toggleComparison"><span>두 번째 AI 설정</span><span aria-hidden="true">＋</span></button>
+          <button class="mini-help-btn" id="compareHelpBtn" type="button" aria-expanded="false" aria-controls="compareHelpCard" title="두 번째 AI 역할 보기">?</button>
+        </div>
+        <div class="inline-help-card" id="compareHelpCard" hidden>
+          <div class="inline-help-head"><strong id="compareHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">두 번째 AI는 언제 쓰나요?</span></strong><button class="dev-mode-help-close" id="compareHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+          <ul>
+            <li><b>일반 채팅</b> — 답변 아래 ‘두 번째 AI 활성화’를 누를 때만 교차 검토용으로 실행됩니다(안 누르면 추가 비용·할당량 0).</li>
+            <li><b>개발 모드 · 심층 검토</b> — 주 AI와 서로 의견을 따져보는 레드팀(비판적 검토) 역할을 맡습니다.</li>
+            <li><b>개발 모드 · 자동 루프</b> — 워커가 같은 에러로 2번 막힐 때 대신 푸는 <b>구원투수</b> 겸 마지막 <b>최종 검사관</b>(<code>네온</code> 추천)입니다.</li>
+          </ul>
+        </div>
+        <div class="compare-panel" id="comparePanel" hidden>
+          <p class="model-help" style="margin-top:0">기본 대화는 주 AI 한 개로 진행합니다. 필요할 때 답변 아래 버튼으로 두 번째 AI 검토를 요청하세요.</p>
+          <label class="field-label" for="compareProvider" style="margin-top:12px">두 번째 AI 제공사</label>
+          <select id="compareProvider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta" selected>Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
+          <label class="field-label" for="compareModel">두 번째 AI 모델 ID <span id="compareModelCount" style="font-weight:500;color:#89968f"></span></label>
+          <div class="model-row"><input id="compareModel" type="text" list="compareModelOptions" value="muse-ember-1.1" placeholder="모델 ID 입력 또는 목록 불러오기"><datalist id="compareModelOptions"></datalist><button class="button" id="loadCompareModels" title="두 번째 AI 모델 목록 새로고침" aria-label="두 번째 AI 모델 목록 새로고침">↻</button></div>
+          <div id="compareReasoningField" hidden>
+            <label class="field-label" for="compareReasoningEffort">두 번째 AI 추론 강도</label>
+            <select id="compareReasoningEffort"><option value="auto" selected>자동 · 가성비</option><option value="low">low · 낮음</option><option value="medium">medium · 보통</option><option value="high">high · 높음</option><option value="xhigh">xhigh · 매우 높음</option><option value="max">max · 최대</option></select>
+            <p class="model-help">OpenRouter, OpenAI, Meta의 지원 모델에 적용됩니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
+          </div>
+          <div class="compare-status" id="compareStatus">Meta Model API 키가 필요합니다.</div>
+          <button class="button" id="openCompareKeys" style="width:100%">두 번째 AI API 키 설정</button>
+          <p class="model-help">답변 아래의 <strong>두 번째 AI 활성화</strong>를 누르면 A 초안 → B 검토 → A 최종 답변 순으로 진행합니다. 추가로 최대 두 번 호출됩니다.</p>
+        </div>
+        <div class="auto-routing-toggles">
+          <label class="auto-route-row"><input id="autoRouteModelToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span id="autoRouteModelLabel">난이도별 자동 모델 배분</span></label>
+          <label class="auto-route-row"><input id="autoFailoverToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 5.5A4.8 4.8 0 0 0 4.4 4.2M3.5 10.5a4.8 4.8 0 0 0 8.1 1.3"/><path d="M12.8 2.8v2.8H10M3.2 13.2v-2.8H6"/></svg><span id="autoFailoverLabel">한도 초과 시 자동 이어쓰기</span></label>
+          <p class="model-help" id="autoRouteHelp">쉬운 질문은 경량 모델로, 코딩·분석은 상급 모델로 자동 배분하고 한도 도달 시 두 번째 AI(또는 경량 모델)로 이어서 답합니다.</p>
+        </div>
+        <div class="provider-status" id="providerStatus"><span class="dot"></span><span>API 키를 설정해 주세요</span></div>
+        <div class="side-divider"></div>
+        <button class="button key-button" id="openKeysSide"><span>키 관리</span><span class="key-count" id="keyCount">0개 등록</span></button>
+        <p class="side-note">요청은 선택한 제공사로 직접 전송되며, 이용 요금은 해당 계정에 청구될 수 있어요.</p>
+      </aside>
+      <main>
+        <div class="chat-head"><div><div class="chat-head-title" id="chatTitle">새 대화</div><div class="chat-head-sub" id="chatSubtitle">모델과 대화를 시작해 보세요</div></div><div class="chat-actions"><span class="save-state" id="threadSaveState">저장 대기</span></div></div>
+        <div class="pwa-update-banner" id="pwaUpdateBanner" hidden role="status" aria-live="polite">
+          <span id="pwaUpdateText"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M5.2 7.2 8 10l2.8-2.8M3 12.8h10"/></svg><span class="ui-btn-label">새 모바일 앱 버전이 준비되었어요.</span></span>
+          <div class="pwa-update-actions"><button class="button primary" id="applyPwaUpdate" type="button">지금 업데이트</button><button class="button ghost" id="dismissPwaUpdate" type="button">나중에</button></div>
+        </div>
+        <section class="conversation" id="conversation" aria-live="polite">
+          <div class="welcome" id="welcome">
+            <div class="welcome-orb" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none" aria-hidden="true"><defs><linearGradient id="nelta-wlc-a" x1="31" y1="40" x2="150" y2="216" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color:var(--nelta-a1,#F1F5F9)"/><stop offset="100%" style="stop-color:var(--nelta-a2,#94A3B8)"/></linearGradient><linearGradient id="nelta-wlc-b" x1="139" y1="40" x2="225" y2="216" gradientUnits="userSpaceOnUse"><stop offset="0%" style="stop-color:var(--nelta-b1,#FF5A36)"/><stop offset="100%" style="stop-color:var(--nelta-b2,#FF8A4C)"/></linearGradient></defs><path d="M31 216 L122.7 40 L145.7 84.1 L95.7 180 L149.9 180 L168.6 216 Z" fill="url(#nelta-wlc-a)"/><path d="M139.2 128 L185 216 L225 216 L225 40 L185 40 L185 128 L162.1 84 Z" fill="url(#nelta-wlc-b)"/><path class="nelta-egg-crystal" d="M122.8 138.5 L126.5 151.6 L139.7 148.2 L130.2 158.0 L139.7 167.8 L126.5 164.4 L122.8 177.5 L119.1 164.4 L105.9 167.8 L115.4 158.0 L105.9 148.2 L119.1 151.6 Z" fill="#F59E0B"/></svg></div>
+            <h1>한 AI로 시작하고, 필요할 때 더 깊게.</h1><p>먼저 주 AI가 답합니다. 더 검토가 필요하면 두 번째 AI가 초안을 점검하고 주 AI가 최종 답변을 다듬습니다.</p>
+            <div class="suggestions">
+              <button class="suggestion" data-prompt="복잡한 주제를 쉽게 설명해 줘."><strong>쉽게 이해하기</strong>복잡한 주제를 쉬운 말로 풀어 달라고 해보세요</button>
+              <button class="suggestion" data-prompt="이 코드의 오류 원인을 찾아서 수정 방법을 알려줘."><strong>코드 도움받기</strong>코드나 오류 메시지를 붙여 넣어 보세요</button>
+              <button class="suggestion" data-prompt="이번 주말에 할 만한 일을 예산별로 추천해 줘."><strong>아이디어 얻기</strong>일상에 필요한 제안을 받아보세요</button>
+              <button class="suggestion" data-prompt="이 문장을 자연스러운 영어로 번역하고 표현을 설명해 줘."><strong>글 다듬기</strong>번역이나 문장 편집을 부탁해 보세요</button>
+            </div>
+          </div>
+          <div class="message-list" id="messageList"></div>
+        </section>
+        <div class="composer-wrap"><div id="chatStyleChips" role="group" aria-label="응답 스타일"><button type="button" class="chat-style-chip" data-chat-style="auto" aria-pressed="true"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg><span class="chip-label">기본(균형)</span></button><button type="button" class="chat-style-chip" data-chat-style="concise" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span class="chip-label">간결</span></button><button type="button" class="chat-style-chip" data-chat-style="deep" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5 13 5.3 8 8.2 3 5.3 8 2.5Z"/><path d="M3 8.5 8 11.4l5-2.9M3 11.4 8 14.2l5-2.8"/></svg><span class="chip-label">정밀 분석</span></button><button type="button" class="chat-style-chip" data-chat-style="code" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.8 2.4 8l3.1 3.2M10.5 4.8 13.6 8l-3.1 3.2M9.2 3.2 6.8 12.8"/></svg><span class="chip-label">코딩</span></button><button type="button" class="chat-style-chip" data-chat-style="write" aria-pressed="false"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.2 2.8a1.6 1.6 0 0 1 2.2 2.2L6 12.4 3 13l.6-3 7.6-7.2Z"/></svg><span class="chip-label">글쓰기</span></button></div><div class="composer"><div class="nelta-frost-glaze" aria-hidden="true"></div><svg class="nelta-winter-crown" viewBox="0 0 780 30" preserveAspectRatio="none" fill="none" aria-hidden="true"><defs><linearGradient id="neltaSnowTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/><stop offset="52%" stop-color="#e0f2fe" stop-opacity="0.88"/><stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.18"/></linearGradient><linearGradient id="neltaSnowEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.2"/><stop offset="22%" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="55%" stop-color="#e0f2fe" stop-opacity="0.72"/><stop offset="82%" stop-color="#fef3c7" stop-opacity="0.92"/><stop offset="100%" stop-color="#fbbf24" stop-opacity="0.2"/></linearGradient></defs><path d="M6 15 C28 7, 56 4, 88 9 C114 13, 138 6, 174 8 C208 10, 232 14, 272 13 C316 12, 344 10, 386 12 C426 14, 466 11, 514 12 C558 13, 594 8, 636 7 C676 6, 712 4, 748 9 C760 11, 769 13, 774 15 L774 17 C744 16, 728 21, 718 24 C710 20, 694 16, 660 16 C622 16, 608 19, 598 16 C560 15, 510 16, 468 16 C432 16, 412 18, 396 16 C350 15, 294 16, 248 16 C214 16, 198 19, 186 22 C176 19, 162 16, 128 16 C92 16, 74 22, 62 26 C52 21, 36 16, 6 16 Z" fill="url(#neltaSnowTop)"/><path d="M8 14.5 C30 7, 58 4.5, 88 9 C114 13, 138 6.2, 174 8.2 C208 10.2, 232 14, 272 13 C316 12, 344 10, 386 12 C426 14, 466 11, 514 12 C558 13, 594 8, 636 7 C676 6, 712 4.2, 748 9.2 C760 11, 768 13, 773 14.8" stroke="url(#neltaSnowEdge)" stroke-width="1.35" stroke-linecap="round"/><polygon points="56,15 62,27 68,15" fill="rgba(224,242,254,0.68)"/><polygon points="181,15 186,23 191,15" fill="rgba(186,230,253,0.52)"/><polygon points="712,15 718,25 724,15" fill="rgba(254,243,199,0.62)"/></svg><svg class="nelta-winter-spark nelta-spark-l" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L13.8 9.5 L21 12 L13.8 14.5 L12 22 L10.2 14.5 L3 12 L10.2 9.5 Z" fill="#e0f2fe"/></svg><svg class="nelta-winter-spark nelta-spark-r" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 L13.6 9.8 L21 12 L13.6 14.2 L12 22 L10.4 14.2 L3 12 L10.4 9.8 Z" fill="#fde68a"/></svg><textarea id="prompt" rows="1" enterkeyhint="enter" placeholder="메시지를 입력하세요"></textarea><div class="composer-bottom"><span class="composer-hint" id="composerHint">Enter 전송 · Shift+Enter 줄바꿈</span><div class="composer-actions"><button class="button web-search-toggle" id="webSearchToggle" type="button" aria-pressed="false" title="켜면 모든 AI가 답변 전에 최신 웹·위키·주식 시세를 자동 검색합니다"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"/></svg><span class="ui-btn-label">웹 검색</span></button><button class="button gemini-start" id="geminiHandoff" type="button" title="Google AI Pro가 적용되는 Gemini 앱·웹에서 질문하기">Gemini로 질문</button><button class="send-button" id="send" aria-label="메시지 보내기" title="보내기"><svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0 6 6m-6-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div></div><div class="footnote">AI 답변은 틀릴 수 있습니다. 민감한 개인정보는 입력하지 마세요.</div></div>
+      </main>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+  <dialog id="geminiHandoffDialog">
+    <div class="dialog-head"><div><h2 id="geminiHandoffTitle">Gemini에서 이어가기</h2><p id="geminiHandoffSubtitle">Google AI Pro가 적용되는 Gemini 앱·웹을 열어 질문할 수 있어요.</p></div><button class="close-button" id="closeGeminiHandoff" aria-label="닫기">×</button></div>
+    <div class="dialog-content">
+      <p class="gemini-handoff-note" id="geminiHandoffNote">프롬프트를 복사해 Gemini에 붙여 넣고 답변을 받은 뒤, 이 창으로 돌아와 답을 붙여 넣으세요. Nelta는 Gemini와 자동 연결되지 않습니다.</p>
+      <label class="field-label" for="geminiPromptPreview">Gemini에 보낼 내용</label><textarea class="gemini-handoff-area" id="geminiPromptPreview" readonly></textarea>
+      <div class="gemini-handoff-actions"><button class="button" id="copyGeminiPrompt" type="button">프롬프트 복사</button><a class="button primary" id="openGeminiApp" href="https://gemini.google.com/app" target="_blank" rel="noopener noreferrer">Gemini 앱·웹 열기 ↗</a></div>
+      <label class="field-label" for="geminiAnswer">Gemini 답변 붙여넣기</label><textarea class="gemini-handoff-area" id="geminiAnswer" maxlength="120000" placeholder="Gemini에서 받은 답변을 여기에 붙여 넣으세요."></textarea>
+      <div class="gemini-handoff-actions"><button class="button" id="importGeminiAnswer" type="button">답변만 Nelta에 추가</button><button class="button" id="reviseDevWithGemini" type="button" hidden>Gemini 조언 반영해 변경안 만들기</button><button class="button primary" id="reviewGeminiAnswer" type="button">현재 선택 모델로 검토</button></div>
+    </div>
+  </dialog>
+  <dialog id="devLockDialog">
+    <div class="dialog-head"><div><h2>개발 모드 잠금</h2><p>암호를 확인한 뒤 프로젝트 파일 접근과 변경 기능을 엽니다.</p></div><button class="close-button" id="closeDevLock" aria-label="닫기">×</button></div>
+    <div class="dialog-content"><label class="field-label" for="devLockPassword">개발 모드 암호</label><input id="devLockPassword" type="password" autocomplete="current-password" inputmode="numeric" placeholder="암호 입력"><div class="settings-actions" style="margin-top:12px"><button class="button primary" id="devUnlockButton">잠금 해제</button></div></div>
+  </dialog>
+  <dialog id="developerDialog">
+    <!-- 48px Slim Precision Header Toolbar -->
+    <div class="dialog-head dev-cockpit-head">
+      <div class="dev-head-brand">
+        <span class="dev-nelta-badge" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none"><path d="M31 216 L122.7 40 L145.7 84.1 L95.7 180 L149.9 180 L168.6 216 Z" fill="var(--dev-logo-a,#F1F5F9)"/><path d="M139.2 128 L185 216 L225 216 L225 40 L185 40 L185 128 L162.1 84 Z" fill="var(--dev-accent,#FF5A36)"/></svg></span>
+        <div class="dev-head-titles">
+          <h2 id="devDialogTitle">개발 모드</h2>
+          <p id="devDialogSub" class="sr-only">0토큰 자동 판단 · Diff 확인 후 안전 적용·배포</p>
+        </div>
+        <div class="dev-head-sep" aria-hidden="true"></div>
+        <button class="dev-ws-pill" id="devQuickChooseWorkspace" type="button" title="작업 프로젝트 폴더 변경">
+          <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4.5A1.5 1.5 0 0 1 3.5 3h3l1.4 1.6H12.5A1.5 1.5 0 0 1 14 6.1v5.4A1.5 1.5 0 0 1 12.5 13h-9A1.5 1.5 0 0 1 2 11.5z"/></svg>
+          <strong id="devQuickWorkspaceName">폴더 선택</strong>
+          <span id="devQuickWorkspacePath">프로젝트 폴더를 선택하세요</span>
+        </button>
+      </div>
+      <div class="dev-head-actions" id="devQuickBar">
+        <div class="dev-seg-deploy" id="devQuickDeployActions" hidden>
+          <button class="button dev-seg-btn" id="devQuickInstallPc" type="button">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.4"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>
+            <span class="dev-btn-label">PC 반영</span>
+          </button>
+          <button class="button dev-seg-btn" id="devQuickDeployMobile" type="button">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11.5V3.5M5 6.5 8 3.5l3 3"/><path d="M3 12.5h10"/></svg>
+            <span class="dev-btn-label">AWS 배포</span>
+          </button>
+        </div>
+        <button class="close-button" id="closeDeveloper" aria-label="닫기">×</button>
+      </div>
+    </div>
+
+    <div class="dialog-content dev-cockpit-body">
+      <!-- 상단 인라인 배포 드로어 (배포 클릭 시 스크롤 없이 즉시 전개) -->
+      <section class="dev-deploy-drawer" id="devDeploySection" hidden>
+        <div class="dev-lock-overlay" id="devDeployLock" hidden>
+          <div class="dev-lock-msg" id="devDeployLockMsg"></div>
+          <div class="dev-lock-actions"><button class="button" id="devDeployForceUnlock" type="button">배포 열기</button></div>
+        </div>
+        <div class="dev-deploy-drawer-head">
+          <div class="dev-deploy-drawer-title">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12V3M4.5 6.5 8 3l3.5 3.5"/><path d="M2.5 13h11"/></svg>
+            <strong id="devDeployHeading">상시 배포 · PC / 모바일(AWS)</strong>
+            <span class="dev-step-stamp" id="devStamp4">항상 열림</span>
+          </div>
+          <button class="button ghost dev-mini-btn" id="devDeployDrawerClose" type="button" aria-label="배포 드로어 접기">접기</button>
+        </div>
+        <p class="dev-deploy-sub" id="devDeploySub">외부 에이전트 수정 후에도 3단계 없이 바로 PC 앱과 모바일(AWS)에 반영할 수 있습니다.</p>
+        <div class="dev-deploy-row">
+          <label for="devDeployRegion"><span id="devDeployRegionLabel">AWS 리전</span><input id="devDeployRegion" type="text" autocomplete="off" spellcheck="false" placeholder="ap-southeast-2"></label>
+          <button class="button" id="devInstallPc" type="button">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="8.5" rx="1.4"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>
+            <span class="dev-btn-label">PC 앱 설치 반영</span>
+          </button>
+          <button class="button" id="devDeployMobile" type="button">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 11.5V3.5M5 6.5 8 3.5l3 3"/><path d="M3 12.5h10"/></svg>
+            <span class="dev-btn-label">모바일(AWS) 업데이트 배포</span>
+          </button>
+        </div>
+        <div class="dev-confirm-slot" data-confirm-slot="deploy"></div>
+        <p class="dev-status" id="devDeployStatus" aria-live="polite"></p>
+        <div class="dev-auth-hint" id="devDeployAuthHint" hidden></div>
+        <pre class="dev-output" id="devDeployOutput" hidden style="margin-top:8px"></pre>
+      </section>
+
+      <!-- 통합 커맨드 컴포저 (입력 + 추천 파일 + 빠른 칩 + 1줄 실행 예고 푸터) -->
+      <section class="dev-command-surface" id="devProjectStep">
+        <div class="dev-cmd-top">
+          <label class="dev-cmd-label" for="devTask" id="devTaskMainLabel">무엇을 고치거나 점검할까요?</label>
+          <div class="dev-cmd-top-right">
+            <span id="devCurrentModel" class="dev-mono-meta">주 AI 설정 사용</span>
+            <button class="button ghost dev-mini-btn" id="devResetAutopilot" type="button" title="수동 고정(모드·파일·역할)을 풀고 자동 판단으로 되돌립니다" hidden>
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a5 5 0 1 1 1.3 3.4"/><path d="M3 4.5V8h3.5"/></svg>
+              <span class="dev-btn-label">자동 초기화</span>
+            </button>
+            <span class="dev-step-stamp is-current" id="devStamp1" hidden>진행 필요</span>
+          </div>
+        </div>
+
+        <textarea id="devTask" rows="4" maxlength="30000" autofocus placeholder="예: 모바일에서 검색 사진이 안 뜨는 버그 고쳐줘 / 설정 버튼 글자 크기 조정 / 전체 보안·비용 점검"></textarea>
+
+        <div class="dev-cmd-strip dev-quick-row">
+          <div class="dev-quick-chips" id="devQuickChips" role="group" aria-label="빠른 작업 예시">
+            <button class="dev-quick-chip" type="button" data-quick-example="bug">
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="9" r="3.5"/><path d="M6 5.5 4.5 3.5M10 5.5l1.5-2M2.5 9h2M11.5 9h2M3.2 12l1.8-1M12.8 12l-1.8-1"/></svg>
+              <span class="dev-chip-label">버그 수리</span>
+            </button>
+            <button class="dev-quick-chip" type="button" data-quick-example="ui">
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5 10.8 3.2a1.4 1.4 0 0 1 2 2L4.5 13.5 2 14z"/></svg>
+              <span class="dev-chip-label">화면·문구</span>
+            </button>
+            <button class="dev-quick-chip" type="button" data-quick-example="audit">
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 13 4.4v3.8c0 3.1-2.1 5.1-5 5.8-2.9-.7-5-2.7-5-5.8V4.4z"/><path d="m6 8.2 1.4 1.4L10.3 6.7"/></svg>
+              <span class="dev-chip-label">설계·감사</span>
+            </button>
+          </div>
+          <button class="button dev-ext-btn" id="devCopyExternalPrompt" type="button" title="현재 요청·추천 파일·Hard Freeze 주의사항을 외부 AI(Gemini/Antigravity)용 마크다운으로 복사합니다">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4.5" width="8.5" height="9.5" rx="1.4"/><path d="M3.5 11.5H3a1.2 1.2 0 0 1-1.2-1.2V3.2A1.2 1.2 0 0 1 3 2h6.8A1.2 1.2 0 0 1 11 3.2v.6"/></svg>
+            <span class="dev-btn-label">외부 AI 프롬프트 복사</span>
+          </button>
+        </div>
+
+        <!-- 추천 파일 칩 바 -->
+        <div class="dev-cmd-strip dev-rec-row">
+          <span class="dev-rec-label" id="devRecFilesLabel">추천 파일</span>
+          <div class="dev-rec-files" id="devRecommendedFiles" aria-live="polite">
+            <span class="dev-rec-empty">폴더를 선택하면 요청에 맞는 파일 최대 3개를 자동 추천합니다.</span>
+          </div>
+          <button class="button ghost dev-mini-btn" id="devPickFilesMore" type="button">
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+            <span class="dev-btn-label">파일 직접 고르기</span>
+          </button>
+        </div>
+
+        <!-- 1줄 투명 실행 예고 푸터 바 -->
+        <div class="dev-auto-plan-bar" id="devAutoPlanBar" aria-live="polite">
+          <div class="dev-plan-meta-col">
+            <div class="dev-plan-line">
+              <span class="dev-plan-badge" id="devAutoPlanBadge"><i class="dev-live-dot" aria-hidden="true"></i><span class="dev-badge-text">0토큰 자동 판단</span></span>
+              <select id="devPlanModeSelect" class="dev-plan-mode-select" aria-label="실행 모드 선택">
+                <option value="auto">자동 수정 루프</option>
+                <option value="quick">빠른 수정</option>
+                <option value="review">심층 검토</option>
+              </select>
+              <span class="dev-plan-roles" id="devPlanRoleSummary">연결된 AI 확인 중…</span>
+            </div>
+            <div class="dev-plan-reason" id="devPlanReasonSummary">요청을 입력하면 모드·파일·AI 역할과 안전 범위를 0토큰으로 미리 보여드립니다.</div>
+          </div>
+          <div class="dev-plan-cta-row">
+            <button class="button primary dev-run-btn" id="devSmartRun" type="button">
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5,3.2 12.8,8 5,12.8"/></svg>
+              <span class="dev-btn-label">실행하기</span>
+            </button>
+            <button class="button danger" id="devSmartStop" type="button" hidden>
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="8" height="8" rx="1"/></svg>
+              <span class="dev-btn-label">중지</span>
+            </button>
+            <button class="button ghost" id="devToggleAdvanced" type="button" aria-expanded="false" aria-controls="devAdvancedPanel">
+              <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.3" fill="currentColor"/><circle cx="10.5" cy="8" r="1.3" fill="currentColor"/><circle cx="5.5" cy="11.5" r="1.3" fill="currentColor"/></svg>
+              <span class="dev-btn-label">고급 · 수동 설정</span>
+            </button>
+          </div>
+        </div>
+        <div class="dev-confirm-slot" data-confirm-slot="command"></div>
+        <p class="dev-status" id="devWorkspaceFeedback" aria-live="polite" style="margin:0;padding:0 14px 8px"></p>
+        <div class="dev-step-nextbar" id="devStep1NextBar" hidden>
+          <span id="devStep1NextText"></span>
+          <button class="button" id="devGoStep2Btn" type="button">다음 단계로 이동</button>
+        </div>
+      </section>
+
+      <!-- 접힘 파워유저 영역 (기존 DOM ID 전원 보존) -->
+      <details class="dev-advanced-panel" id="devAdvancedPanel">
+        <summary id="devAdvancedSummary">고급 · 수동 설정 (파일 전체 목록 · 4역할 지정 · 프리셋 · 프로젝트 검사)</summary>
+        <div class="dev-advanced-body">
+          <nav class="dev-flow-nav" id="devFlowNav" aria-label="개발 작업 진행 상태">
+            <a href="#devProjectStep" id="devNavStep1" class="is-active"><span class="step-left"><span class="step-num">1</span>준비</span><span class="step-badge" id="devBadge1">선택 필요</span></a>
+            <a href="#devAutoSection" id="devNavStep2"><span class="step-left"><span class="step-num">2</span>실행·검토</span><span class="step-badge" id="devBadge2">대기</span></a>
+            <a href="#devPlanStep" id="devNavStep3"><span class="step-left"><span class="step-num">3</span>Diff·적용</span><span class="step-badge" id="devBadge3">대기</span></a>
+            <a href="#devDeploySection" id="devNavStep4" hidden><span class="step-left"><span class="step-num">4</span>배포</span><span class="step-badge" id="devBadge4">항상 열림</span></a>
+          </nav>
+
+          <div class="dev-mode-bar">
+            <div class="dev-mode-switch" role="tablist" aria-label="개발 작업 방식">
+              <button class="dev-mode-btn" id="devModeReview" type="button" role="tab" aria-selected="false">심층 검토</button>
+              <button class="dev-mode-btn" id="devModeQuick" type="button" role="tab" aria-selected="false">빠른 수정</button>
+              <button class="dev-mode-btn active" id="devModeAuto" type="button" role="tab" aria-selected="true">자동 루프</button>
+            </div>
+            <div class="dev-mode-desc" id="devModeDesc">워커 수정 → 0토큰 로컬 검증 → 동일 에러 2회 시 상위 모델 스왑 → 필터링 diff 감사까지 자동으로 실행합니다.</div>
+            <button class="dev-mode-help-btn" id="devModeHelpBtn" type="button" aria-expanded="false" aria-controls="devModeHelpCard" title="언제 어떤 모드를 쓰는지 보기">?</button>
+          </div>
+          <div class="dev-mode-help-card" id="devModeHelpCard" hidden>
+            <div class="dev-mode-help-head">
+              <strong id="devModeHelpTitle">언제 어떤 모드를 쓰면 되나요?</strong>
+              <button class="dev-mode-help-close" id="devModeHelpClose" type="button" aria-label="도움말 닫기">×</button>
+            </div>
+            <ul class="dev-mode-help-list" id="devModeHelpList">
+              <li><b>자동 루프 (시스템·버그 수리)</b> — 버튼 먹통, 저장 실패, 콘솔 에러처럼 고장 난 증상이 있을 때 사용합니다. 0토큰 구문 검사 후 같은 에러가 2회 나오면 상위 모델로 자동 전환합니다.</li>
+              <li><b>심층 검토 (숨은 버그 찾기·설계)</b> — 구조·보안·우선순위를 두 AI가 합동 진단합니다(파일 수정 없음).</li>
+              <li><b>빠른 수정 (화면·문구 수정)</b> — CSS, 색상, 문구, 번역 등 인터페이스만 단일 패치로 빠르게 고칩니다.</li>
+            </ul>
+            <div class="dev-mode-help-foot" id="devModeHelpFoot">
+              <div><strong>자동 역할 배정:</strong> 연결된 API 키·Antigravity 구독 상태에 따라 워커·플래너·리뷰어를 0토큰으로 자동 맞춤합니다.</div>
+              <div id="devModeHelpFilesHint"><strong>파일 선택 팁:</strong> 한 번에 파일 1~3개만 고르는 게 가장 정확하고 할당량도 아낍니다.</div>
+            </div>
+          </div>
+
+          <div class="dev-adv-group">
+            <div class="dev-toolbar"><button class="button" id="devChooseWorkspace" type="button">프로젝트 폴더 선택</button><button class="button" id="devRefreshFiles" type="button">새로고침</button></div>
+            <details class="dev-optional" id="devPathDetails"><summary>폴더 경로를 직접 입력</summary><div class="dev-toolbar" style="margin:9px 0 10px"><input id="devWorkspacePath" type="text" autocomplete="off" spellcheck="false" placeholder="예: C:\Users\이름\Desktop\my-project"><button class="button" id="devUseWorkspace" type="button">경로 열기</button></div></details>
+            <div class="dev-workspace" id="devWorkspaceSummary" style="margin-top:9px">작업할 프로젝트 폴더를 선택해 주세요.</div>
+            <p class="dev-help" id="devFileSummary" style="margin-top:11px">민감한 파일과 바이너리는 목록에서 제외됩니다.</p>
+            <div class="dev-file-toolbar">
+              <input id="devFileSearch" type="text" autocomplete="off" spellcheck="false" placeholder="파일 이름 검색…">
+              <button class="button" id="devSelectMeeting" type="button" title="핵심 파일만 가볍게 선택">핵심 48KB</button>
+              <button class="button" id="devSelectSuggested" type="button">추천 파일</button>
+              <button class="button" id="devSelectAll" type="button">한도 내 전체</button>
+              <button class="button ghost" id="devClearFiles" type="button">선택 해제</button>
+            </div>
+            <div class="dev-symptom-picks" id="devSymptomPicks" hidden>
+              <span class="dev-symptom-picks-label">증상별 빠른 선택:</span>
+              <button class="dev-symptom-btn" type="button" data-symptom="ui">화면·CSS</button>
+              <button class="dev-symptom-btn" type="button" data-symptom="chat">채팅·동기화</button>
+              <button class="dev-symptom-btn" type="button" data-symptom="dev">개발모드</button>
+              <button class="dev-symptom-btn" type="button" data-symptom="mobile">모바일(AWS)</button>
+              <button class="dev-symptom-btn" type="button" data-symptom="i18n">번역·언어</button>
+            </div>
+            <div style="margin:6px 2px 8px"><label for="devSmartContextToggle" style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input id="devSmartContextToggle" type="checkbox" checked><span>스마트 발췌 (토큰 절약)</span></label></div>
+            <div class="dev-file-list" id="devFileList"><div class="history-empty">프로젝트 폴더를 먼저 선택해 주세요.</div></div>
+          </div>
+
+          <div class="dev-adv-group" id="devTaskStep">
+            <div class="field-label" style="margin-top:0"><span>상세 요청 프리셋 &amp; 수동 실행</span></div>
+            <div class="dev-presets" id="devTaskPresets">
+              <button class="dev-preset" type="button" data-preset="audit">종합 개선 검토</button>
+              <button class="dev-preset" type="button" data-preset="bug">버그 원인·수정</button>
+              <button class="dev-preset" type="button" data-preset="ux">모바일·UI 다듬기</button>
+              <button class="dev-preset" type="button" data-preset="security">보안·비용 점검</button>
+              <button class="dev-preset" type="button" data-preset="blank">직접 쓰기</button>
+            </div>
+            <div class="dev-quick-actions" id="devQuickActions" hidden>
+              <button class="button" id="devQuickCreatePlan" type="button">바로 변경안 만들기</button>
+              <button class="button" id="devQuickGeminiAdvice" type="button">먼저 Gemini 조언 받기</button>
+            </div>
+            <details class="dev-optional">
+              <summary>참고 대화와 추가 지침 <span>선택 사항</span></summary>
+              <label class="field-label">Nelta 저장 대화 포함</label><div class="dev-conversations" id="devConversationList"></div>
+              <label class="field-label" for="devContext">추가 맥락 붙여넣기</label><textarea id="devContext" maxlength="60000" placeholder="필요한 요구사항이나 오류 로그를 붙여 넣으세요."></textarea>
+              <p class="dev-help" style="margin-bottom:10px">외부 에이전트 대화는 자동으로 넘어오지 않아요. 합동 리뷰 최종안과 Gemini 조언은 다음 단계로 자동 전달됩니다.</p>
+            </details>
+            <details class="dev-optional"><summary>파일 전송과 개인정보 안내</summary><p class="dev-privacy">선택한 파일·요청·대화는 선택한 AI 제공사로 전송됩니다. 흔한 키·토큰 표기를 가리지만 완벽하지 않으니 비밀이 든 파일은 선택하지 마세요.</p></details>
+          </div>
+
+          <div class="dev-adv-group">
+            <div class="dev-auto-head-row">
+              <div class="field-label" style="margin:0"><span id="devRolesTitle">4역할 AI 직접 지정 &amp; 자동 루프 옵션</span></div>
+              <button class="dev-mode-help-btn" id="devAutoHelpBtn" type="button" aria-expanded="false" aria-controls="devAutoHelpCard" title="자동 루프 옵션 설명 보기">?</button>
+            </div>
+            <div class="inline-help-card" id="devAutoHelpCard" hidden style="margin-top:6px">
+              <div class="inline-help-head"><strong id="devAutoHelpTitle">4개 역할과 자동 루프 옵션 안내</strong><button class="dev-mode-help-close" id="devAutoHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+              <ul>
+                <li><b>1. 워커 → 2. 서브 워커 → 3. 플래너</b> — 워커가 수정하고 0토큰 구문 검사를 돌립니다. 실패 시 서브 워커가 재시도하고, 동일 에러가 2회 나오면 플래너가 해결합니다.</li>
+                <li><b>4. 리뷰어</b> — 구문 검사를 통과한 코드의 순수 변경분(diff)만 감사해 <code>[승인]</code>합니다.</li>
+                <li><b>원본 파일 보호</b> — 루프 중에는 실제 파일이 바뀌지 않으며, Diff 확인 후 직접 ‘변경 적용’을 눌러야 반영됩니다.</li>
+              </ul>
+            </div>
+            <div class="dev-auto-presets-box">
+              <div class="dev-auto-presets-head">
+                <strong id="devAutoPresetsTitle">작업별 추천 AI 세팅 (1클릭 적용)</strong>
+                <small id="devAutoPresetsSub">미등록 AI는 연결된 모델로 자동 맞춤</small>
+              </div>
+              <div class="dev-auto-presets" id="devAutoPresets">
+                <button class="preset-chip" type="button" data-auto-preset="free">0원 절약 (AI Pro)</button>
+                <button class="preset-chip" type="button" data-auto-preset="bug">표준 버그 수리</button>
+                <button class="preset-chip" type="button" data-auto-preset="complex">까다로운 버그·기능</button>
+                <button class="preset-chip" type="button" data-auto-preset="ui">화면·문구 초간단</button>
+              </div>
+              <div class="dev-auto-preset-note" id="devAutoPresetNote" hidden></div>
+            </div>
+            <div class="dev-roles-head">
+              <span class="dev-roles-head-title">역할별 모델 직접 지정</span>
+              <div class="dev-roles-actions">
+                <button class="button" id="devAutoSyncSidebar" type="button">자동 배정으로 초기화</button>
+              </div>
+            </div>
+            <div class="dev-roles-grid" id="devAutoRolesGrid">
+              <div class="dev-role-card" data-role="worker">
+                <div class="dev-role-card-head"><span class="dev-role-title"><span class="dev-role-badge">1 · 워커</span><span>메인 구현</span></span><button class="dev-role-status" id="devRoleWorkerStatus" type="button">확인 중</button></div>
+                <select id="devRoleWorkerProvider" aria-label="워커 제공사">
+                  <option value="__primary__" selected>왼쪽 주 AI 따름</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google AI Studio (Gemini)</option>
+                  <option value="meta">Meta Model API</option>
+                  <option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option>
+                </select>
+                <div class="model-row"><input id="devRoleWorkerModel" type="text" list="devRoleWorkerOptions" autocomplete="off" spellcheck="false" placeholder="왼쪽 주 AI 모델 사용"><datalist id="devRoleWorkerOptions"></datalist><button class="button" id="devRoleWorkerLoad" type="button" title="워커 모델 목록 새로고침" aria-label="워커 모델 목록 새로고침">↻</button></div>
+                <div class="dev-role-sub">1차 코드 수정 담당 (예: 엠버 · 하이드로젠)</div>
+              </div>
+              <div class="dev-role-card" data-role="sub">
+                <div class="dev-role-card-head"><span class="dev-role-title"><span class="dev-role-badge">2 · 서브 워커</span><span>보조·선택</span></span><button class="dev-role-status" id="devRoleSubStatus" type="button">사용 안 함</button></div>
+                <select id="devRoleSubProvider" aria-label="서브 워커 제공사">
+                  <option value="__none__" selected>사용 안 함 (워커 단독)</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google AI Studio (Gemini)</option>
+                  <option value="meta">Meta Model API</option>
+                  <option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option>
+                </select>
+                <div class="model-row"><input id="devRoleSubModel" type="text" list="devRoleSubOptions" autocomplete="off" spellcheck="false" placeholder="사용 안 함 (선택 사항)"><datalist id="devRoleSubOptions"></datalist><button class="button" id="devRoleSubLoad" type="button" title="서브 워커 모델 목록 새로고침" aria-label="서브 워커 모델 목록 새로고침">↻</button></div>
+                <div class="dev-role-sub">워커가 1차 실패 시 대신 재시도</div>
+              </div>
+              <div class="dev-role-card" data-role="planner">
+                <div class="dev-role-card-head"><span class="dev-role-title"><span class="dev-role-badge">3 · 플래너</span><span>구원투수</span></span><button class="dev-role-status" id="devRolePlannerStatus" type="button">확인 중</button></div>
+                <select id="devRolePlannerProvider" aria-label="플래너 제공사">
+                  <option value="__second__" selected>왼쪽 두 번째 AI 따름</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google AI Studio (Gemini)</option>
+                  <option value="meta">Meta Model API</option>
+                  <option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option>
+                </select>
+                <div class="model-row"><input id="devRolePlannerModel" type="text" list="devRolePlannerOptions" autocomplete="off" spellcheck="false" placeholder="왼쪽 두 번째 AI 모델 사용"><datalist id="devRolePlannerOptions"></datalist><button class="button" id="devRolePlannerLoad" type="button" title="플래너 모델 목록 새로고침" aria-label="플래너 모델 목록 새로고침">↻</button></div>
+                <div class="dev-role-sub">동일 에러 2회·연속 실패 시 방향 수정 (예: 네온)</div>
+              </div>
+              <div class="dev-role-card" data-role="reviewer">
+                <div class="dev-role-card-head"><span class="dev-role-title"><span class="dev-role-badge">4 · 리뷰어</span><span>최종 검사관</span></span><button class="dev-role-status" id="devRoleReviewerStatus" type="button">확인 중</button></div>
+                <select id="devRoleReviewerProvider" aria-label="리뷰어 제공사">
+                  <option value="__planner__" selected>플래너와 동일</option>
+                  <option value="openrouter">OpenRouter</option>
+                  <option value="openai">OpenAI</option>
+                  <option value="anthropic">Anthropic</option>
+                  <option value="google">Google AI Studio (Gemini)</option>
+                  <option value="meta">Meta Model API</option>
+                  <option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option>
+                </select>
+                <div class="model-row"><input id="devRoleReviewerModel" type="text" list="devRoleReviewerOptions" autocomplete="off" spellcheck="false" placeholder="플래너 모델 사용"><datalist id="devRoleReviewerOptions"></datalist><button class="button" id="devRoleReviewerLoad" type="button" title="리뷰어 모델 목록 새로고침" aria-label="리뷰어 모델 목록 새로고침">↻</button></div>
+                <div class="dev-role-sub">필터링된 변경분(diff)만 최종 감사 후 [승인]</div>
+              </div>
+            </div>
+            <div class="dev-meeting-models" id="devAutoModels">워커 → 서브 워커 → 플래너 · 리뷰어</div>
+            <div class="dev-auto-controls">
+              <label for="devAutoMaxIters">최대 반복 (할당량 보호)<select id="devAutoMaxIters"><option value="2">최대 2회</option><option value="3" selected>최대 3회 (추천)</option><option value="4">최대 4회</option></select></label>
+              <label for="devAutoWorkerEffort">워커 추론 상한<select id="devAutoWorkerEffort"><option value="low">low (초절약)</option><option value="medium" selected>medium (추천 · 무한사고 방지)</option><option value="high">high</option></select></label>
+              <label class="dev-auto-check" for="devAutoRunReview"><input id="devAutoRunReview" type="checkbox" checked><span>필터링된 diff 최종 감사 실행</span></label>
+              <button class="button" id="devAutoStart" type="button">자동 수정 루프 시작</button>
+              <button class="button danger" id="devAutoStop" type="button" disabled>중지</button>
+            </div>
+            <details class="dev-optional"><summary>안전장치 &amp; 토큰 절약 동작 방식</summary><p class="dev-privacy">• <strong>원본 보호:</strong> 루프가 도는 동안 실제 프로젝트 파일은 수정하지 않습니다. Diff 미리보기에서 사용자가 직접 ‘변경 적용’을 눌러야 반영됩니다(자동 백업·되돌리기 지원).<br>• <strong>동일 에러 2회 차단:</strong> 같은 에러가 2번 연속 나오면 워커의 무한 사고를 즉시 끊고 플래너에게 에러 로그와 diff만 넘겨 방향을 바꿉니다.<br>• <strong>diff 노이즈 필터링:</strong> <code>*lock*</code>, <code>*.min.js</code>, <code>*.map</code>, <code>*.zip</code> 등은 리뷰어 전달에서 자동 제외하고 파일당 220줄로 제한해 토큰 폭주를 막습니다.</p></details>
+          </div>
+
+          <div class="dev-adv-group">
+            <div class="field-label" style="margin-top:0"><span>심층 합동 리뷰 설정</span></div>
+            <div class="dev-meeting-models" id="devMeetingModels">주 AI와 두 번째 AI의 모델 설정을 사용합니다.</div>
+            <div class="dev-meeting-controls">
+              <label for="devMeetingRounds">리뷰 방식<select id="devMeetingRounds"><option value="structured" selected>구조화 합동 리뷰 · 3발언 (추천)</option><option value="2">자유 토론 · 2회 왕복 (4발언)</option><option value="4">자유 토론 · 4회 왕복 (8발언)</option><option value="6">자유 토론 · 6회 왕복 (12발언)</option></select></label>
+              <label for="devMeetingMinutes">시간 제한 · 분<input id="devMeetingMinutes" type="number" min="1" max="30" step="1" value="15" inputmode="numeric"></label>
+              <button class="button" id="devMeetingStart" type="button">합동 리뷰 시작</button>
+              <button class="button danger" id="devMeetingStop" type="button" disabled>중지</button>
+              <button class="button" id="devMeetingSummarize" type="button" disabled>최종안 복사</button>
+            </div>
+            <div class="dev-handoff-bar" id="devAdviceStep">
+              <button class="button" id="devGeminiAdvice" type="button">리뷰 최종안 + 파일로 Gemini 조언 받기</button>
+              <span class="dev-help" style="margin:0">수동으로 Gemini 앱·웹의 조언을 받아 반영할 때 사용합니다.</span>
+            </div>
+          </div>
+
+          <details class="dev-optional dev-advanced"><summary>고급 · 선택 프로젝트 검사 명령어</summary>
+            <section class="dev-section" style="margin-top:8px;padding-top:10px;border-top:0"><h3>선택 프로젝트 검사</h3><p class="dev-help">실행 전에 각 명령을 확인하세요. 프로젝트 스크립트는 파일을 바꾸거나 네트워크에 접속할 수 있습니다.</p><div class="dev-confirm-slot" data-confirm-slot="commands"></div><div class="dev-commands" id="devCommands"><div class="history-empty">프로젝트 폴더를 선택하면 실행 가능한 검사를 표시합니다.</div></div><pre class="dev-output" id="devCommandOutput" hidden></pre></section>
+          </details>
+        </div>
+      </details>
+
+      <!-- 실행 진행 로그 (자동 루프 / 합동 리뷰) -->
+      <section class="dev-card" id="devAutoSection" hidden>
+        <div class="dev-lock-overlay" id="devAutoLock" hidden><div class="dev-lock-msg" id="devAutoLockMsg"></div></div>
+        <div class="dev-step-heading"><b>AUTO</b><div><strong id="devAutoHeading">자동 수정 루프 진행 로그</strong><small id="devAutoSub">실제 파일은 수정하지 않고 가상 검증 후 Diff 미리보기를 준비합니다.</small></div><span class="dev-step-stamp" id="devStamp2Auto">실행 대기</span></div>
+        <div class="dev-auto-log" id="devAutoLog" hidden aria-live="polite"></div>
+        <p class="dev-status" id="devAutoStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="dev-card" id="devMeetingSection" hidden>
+        <div class="dev-lock-overlay" id="devMeetingLock" hidden><div class="dev-lock-msg" id="devMeetingLockMsg"></div></div>
+        <div class="dev-step-heading"><b>REV</b><div><strong>AI 합동 리뷰 결과</strong><small>역할 분담 3단계 리뷰(진단 → 레드팀 감사 → 실행안 수렴) 결과입니다.</small></div><span class="dev-step-stamp" id="devStamp2Review">대기</span></div>
+        <section class="dev-meeting-final" id="devMeetingFinal" hidden aria-live="polite"><strong>합동 리뷰 최종안</strong><div id="devMeetingFinalText"></div></section>
+        <div class="dev-mention-box" id="devMentionBox" hidden>
+          <span id="devMentionSummary">최종안에서 언급된 프로젝트 파일을 찾았습니다.</span>
+          <button class="button" id="devSelectMentionedFiles" type="button">언급된 파일 자동 선택</button>
+        </div>
+        <details class="dev-meeting-log" id="devMeetingLog"><summary>발언 기록 보기</summary><div class="dev-meeting-transcript" id="devMeetingTranscript" aria-label="AI 합동 리뷰 기록"><div class="history-empty">리뷰를 시작하면 단계별 발언이 여기에 표시됩니다.</div></div></details>
+        <div class="dev-compress-note" id="devMeetingCompressNote" hidden></div>
+        <p class="dev-status" id="devMeetingStatus" role="status" aria-live="polite"></p>
+      </section>
+
+      <!-- Diff 미리보기 & 인라인 2단 확인 바 -->
+      <section class="dev-card dev-diff-zone" id="devPlanStep">
+        <div class="dev-lock-overlay" id="devPlanLock" hidden>
+          <div class="dev-lock-msg" id="devPlanLockMsg"></div>
+          <div class="dev-lock-actions">
+            <button class="button" id="devPlanLockPrimaryBtn" type="button" data-dev-jump="devProjectStep">요청 입력으로 이동</button>
+            <button class="button" id="devPlanLockQuickBtn" type="button" hidden>빠른 수정으로 전환</button>
+          </div>
+        </div>
+        <div class="dev-step-heading"><b>DIFF</b><div><strong id="devPlanHeading">변경안 미리보기 · 안전 적용</strong><small id="devPlanSub">파일별 Diff를 확인한 뒤 ‘변경 적용’을 누르세요. 원본은 자동 백업되며 언제든 되돌릴 수 있습니다.</small></div><span class="dev-step-stamp" id="devStamp3">대기</span></div>
+        <div class="dev-plan-actions">
+          <button class="button primary" id="devApplyPlan" type="button" disabled>
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-6.5"/></svg>
+            <span class="dev-btn-label">변경 적용</span>
+          </button>
+          <button class="button" id="devUndo" type="button" disabled>
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5H10a3.2 3.2 0 1 1 0 6.4H6.5"/><path d="M6.8 4 4.2 6.5 6.8 9"/></svg>
+            <span class="dev-btn-label">적용 되돌리기</span>
+          </button>
+          <button class="button ghost" id="devGeminiFinalReview" type="button" disabled>
+            <svg class="dev-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.2"/><path d="m10.5 10.5 3 3"/></svg>
+            <span class="dev-btn-label">Gemini 2차 검토 (선택)</span>
+          </button>
+          <button class="button ghost" id="devCreatePlan" type="button">직접 변경안 만들기</button>
+        </div>
+        <!-- Nelta 인라인 2단 확인 바 (window.confirm 완전 대체) -->
+        <div class="dev-inline-confirm" id="devInlineConfirmBar" hidden role="alertdialog" aria-live="assertive">
+          <div class="dev-confirm-copy">
+            <svg class="dev-ico dev-confirm-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 14 13H2z"/><path d="M8 6.4v3.2M8 11.4h.01"/></svg>
+            <span id="devConfirmText">작업을 진행할까요?</span>
+          </div>
+          <div class="dev-confirm-actions">
+            <span class="dev-confirm-timer" id="devConfirmTimer">10s</span>
+            <button class="button primary dev-confirm-ok" id="devConfirmProceed" type="button">확인</button>
+            <button class="button ghost dev-confirm-cancel" id="devConfirmCancel" type="button">취소</button>
+          </div>
+        </div>
+        <p class="dev-status" id="devStatus" aria-live="polite"></p>
+        <p class="dev-status" id="devGeminiReviewStatus" aria-live="polite">실행 후 Diff 미리보기가 표시되면 ‘변경 적용’을 누르거나 선택적으로 Gemini 2차 검토를 받을 수 있습니다.</p>
+        <div class="dev-done-banner" id="devApplyDoneBanner" hidden>
+          <span id="devApplyDoneText">변경 적용 완료</span>
+          <button class="button" id="devGoDeployBtn" type="button" hidden>배포 드로어 열기</button>
+        </div>
+        <div id="devPlanView" class="dev-status">아직 변경안이 없습니다.</div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="cloudAccessDialog">
+    <div class="dialog-head"><div><h2>내 클라우드에 연결</h2><p>개인 동기화 암호를 입력하면 이 기기의 대화와 설정을 불러옵니다.</p></div></div>
+    <div class="dialog-content"><label class="field-label" for="cloudAccessToken">개인 연결 암호</label><input id="cloudAccessToken" type="password" autocomplete="current-password" spellcheck="false" placeholder="AWS 배포 후 받은 암호"><div class="settings-row" style="margin-top:12px"><label for="rememberCloudToken">이 기기에 연결 암호 저장</label><input id="rememberCloudToken" type="checkbox" checked></div><div class="settings-actions" style="margin-top:12px"><button class="button primary" id="unlockCloud">연결하고 시작</button></div><p class="security-copy">API 키는 이 기기에 보관하고 AI 요청을 중계할 때만 AWS Lambda를 거쳐 제공사로 전달합니다. API 키는 DynamoDB에 저장하지 않습니다. AWS 연결 암호는 안전한 곳에 보관하세요.</p></div>
+  </dialog>
+  <dialog id="keysDialog">
+    <div class="dialog-head"><div><h2>API 키 관리</h2><p>필요한 제공사의 키를 이 기기에 등록하세요.</p></div><button class="close-button" id="closeKeys" aria-label="닫기">×</button></div>
+    <div class="dialog-content"><div id="keyRows"></div>
+      <div class="key-form" id="apiKeyFormBox"><div class="key-form-title" id="keyFormTitle">OpenRouter API 키</div><p id="keyFormHint" class="model-help" style="margin:6px 0 0" hidden></p><label class="field-label" for="apiKey" style="margin-top:10px">API 키</label><input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="키를 붙여 넣으세요"><div class="key-form-actions"><a id="keyHelp" href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener noreferrer">키 발급 페이지 ↗</a><button class="button primary" id="saveKey">이 제공사에 저장</button></div></div>
+      <div class="key-form" id="antigravitySetupBox" hidden>
+        <div class="key-form-title">Google Antigravity (PC 전용 · Google AI Pro 구독 연동)</div>
+        <p id="antigravitySetupStatus" class="model-help" style="margin:6px 0 8px">로컬 agy CLI 상태를 확인하고 있습니다…</p>
+        <p class="model-help" style="margin:0 0 8px">API 키 없이 PC에 설치된 공식 <code>agy</code> CLI의 Google AI Pro 계정 로그인(5시간/주간 할당량)을 그대로 사용합니다. 일반 채팅은 파일 수정이 차단된 <code>--mode plan</code>으로 안전하게 실행됩니다.</p>
+        <div style="display:grid;gap:6px;margin:8px 0">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);font-size:12.5px"><code>irm https://antigravity.google/cli/install.ps1 | iex</code><button class="button" id="copyAgyInstall" type="button">복사</button></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.22);font-size:12.5px"><code>agy login</code><button class="button" id="copyAgyLogin" type="button">복사</button></div>
+        </div>
+        <div class="key-form-actions"><a href="https://antigravity.google/docs/cli/headless/" target="_blank" rel="noopener noreferrer">Antigravity CLI 안내 ↗</a><button class="button primary" id="recheckAgyStatus" type="button">↻ 연결 상태 다시 확인</button></div>
+      </div>
+      <p class="security-copy">‘API 키 기억하기’를 켜면 키를 Windows 사용자 계정에 연결해 암호화한 뒤 이 PC에 저장합니다. 대화 내보내기 파일에는 키가 포함되지 않습니다.</p>
+    </div>
+  </dialog>
+  <dialog id="settingsDialog">
+    <!-- Compact Precision Cockpit Header (Form B Delta + Status Pill + Close) -->
+    <div class="dialog-head settings-cockpit-head">
+      <div class="settings-head-brand">
+        <span class="settings-nelta-badge" aria-hidden="true"><svg viewBox="0 0 256 256" fill="none"><path d="M31 216 L122.7 40 L145.7 84.1 L95.7 180 L149.9 180 L168.6 216 Z" fill="var(--set-logo-a,#F1F5F9)"/><path d="M139.2 128 L185 216 L225 216 L225 40 L185 40 L185 128 L162.1 84 Z" fill="var(--set-accent,#FF5A36)"/></svg></span>
+        <div class="settings-head-titles">
+          <h2>앱 설정</h2>
+          <p class="sr-only">언어, 테마, 동기화, 검색, 크레딧, 데이터를 관리합니다.</p>
+        </div>
+        <div class="settings-head-sep" aria-hidden="true"></div>
+        <span class="settings-status-pill" id="settingsStatusPill" aria-live="polite">
+          <i class="settings-status-dot" id="settingsCloudDot" aria-hidden="true"></i>
+          <span id="settingsHeaderMeta">로컬 · 다크</span>
+        </span>
+      </div>
+      <button class="close-button" id="closeSettings" aria-label="닫기">×</button>
+    </div>
+
+    <!-- Adaptive 5-Pane Shell: PC Left 176px Rail <-> Mobile (<760px) Top Snap Chip Bar -->
+    <div class="settings-shell">
+      <nav class="settings-nav" id="settingsNav" role="tablist" aria-label="설정 분류">
+        <button class="settings-tab is-active" type="button" role="tab" id="settingsTab-general" data-settings-tab="general" aria-selected="true" aria-controls="settingsPane-general">
+          <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="6" cy="4.5" r="1.3" fill="currentColor"/><circle cx="10.5" cy="8" r="1.3" fill="currentColor"/><circle cx="5.5" cy="11.5" r="1.3" fill="currentColor"/></svg>
+          <span class="set-tab-label set-tab-pc">일반</span><span class="set-tab-label set-tab-mob">일반</span>
+        </button>
+        <button class="settings-tab" type="button" role="tab" id="settingsTab-sync" data-settings-tab="sync" aria-selected="false" aria-controls="settingsPane-sync">
+          <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h7.2a2.6 2.6 0 0 0 .5-5.1A3.8 3.8 0 0 0 4.8 6a2.8 2.8 0 0 0-.3 6Z"/></svg>
+          <span class="set-tab-label set-tab-pc">동기화 · 백업</span><span class="set-tab-label set-tab-mob">동기화</span>
+        </button>
+        <button class="settings-tab" type="button" role="tab" id="settingsTab-search" data-settings-tab="search" aria-selected="false" aria-controls="settingsPane-search">
+          <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.5"/><path d="m10.7 10.7 2.8 2.8"/></svg>
+          <span class="set-tab-label set-tab-pc">웹 검색</span><span class="set-tab-label set-tab-mob">웹 검색</span>
+        </button>
+        <button class="settings-tab" type="button" role="tab" id="settingsTab-credits" data-settings-tab="credits" aria-selected="false" aria-controls="settingsPane-credits">
+          <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.6"/><path d="M2 6.8h12M5 10h2.5"/></svg>
+          <span class="set-tab-label set-tab-pc">API · 크레딧</span><span class="set-tab-label set-tab-mob">키·크레딧</span>
+        </button>
+        <button class="settings-tab" type="button" role="tab" id="settingsTab-data" data-settings-tab="data" aria-selected="false" aria-controls="settingsPane-data">
+          <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="8" cy="4" rx="5" ry="1.8"/><path d="M3 4v4c0 1 2.2 1.8 5 1.8s5-.8 5-1.8V4"/><path d="M3 8v4c0 1 2.2 1.8 5 1.8s5-.8 5-1.8V8"/></svg>
+          <span class="set-tab-label set-tab-pc">데이터</span><span class="set-tab-label set-tab-mob">데이터</span>
+        </button>
+      </nav>
+
+      <div class="dialog-content settings-content" id="settingsContent">
+        <!-- ① 일반 (화면 · 입력) -->
+        <div class="settings-pane is-active" id="settingsPane-general" role="tabpanel" aria-labelledby="settingsTab-general">
+          <section class="settings-section settings-card" id="settingsDisplaySection">
+            <div class="settings-card-head"><h3>화면 및 입력</h3></div>
+            <div class="settings-grid-2">
+              <div class="settings-field">
+                <label for="languageSelect">표시 언어</label>
+                <select id="languageSelect"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select>
+              </div>
+              <div class="settings-field">
+                <label for="themeSelect">화면 테마</label>
+                <select id="themeSelect"><option value="dark">다크</option><option value="light">라이트</option></select>
+              </div>
+              <div class="settings-field">
+                <label for="backgroundSelect">배경 스타일</label>
+                <select id="backgroundSelect"><option value="space">옵시디언 티타늄</option><option value="nebula">버밀리온 선셋 (주황·난로빛)</option><option value="snow">눈 내리는 겨울밤</option><option value="aurora">노르딕 오로라</option><option value="arctic">아틱 크리스털 (62.5°)</option><option value="rain">미드나잇 레인</option><option value="minimal">모노 스튜디오</option></select>
+              </div>
+              <div class="settings-field">
+                <label for="winterEventSelect">겨울 이벤트</label>
+                <select id="winterEventSelect"><option value="auto">자동 · Crystal Fold (12~1월)</option><option value="crystal">항상 켜기 · Crystal Fold</option><option value="ribbon">심플 · Nordic Line</option><option value="off">끄기</option></select>
+              </div>
+              <div class="settings-field">
+                <label for="enterMode">Enter 키 동작</label>
+                <select id="enterMode"><option value="send">Enter로 전송</option><option value="newline">Enter로 줄바꿈</option></select>
+              </div>
+              <div class="settings-field">
+                <label for="lockPortrait">휴대폰 화면</label>
+                <button class="button" id="lockPortrait" type="button">세로 화면 설정</button>
+              </div>
+            </div>
+            <p class="settings-micro-hint" id="settingsGeneralHint">화면 테마·입력 방식과 홈 화면 설치(PWA) 세로 고정을 제어합니다.</p>
+          </section>
+
+          <section class="settings-section settings-card" id="settingsNotifySection">
+            <div class="settings-card-head">
+              <h3 id="settingsNotifyTitle">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10.8H4c.7-.8 1.2-1.8 1.2-3.4a2.8 2.8 0 0 1 5.6 0c0 1.6.5 2.6 1.2 3.4Z"/><path d="M6.7 13a1.5 1.5 0 0 0 2.6 0"/></svg>
+                <span id="settingsNotifyTitleText">알림 및 사운드</span>
+              </h3>
+              <span class="set-pill" id="notifyPermBadge">꺼짐</span>
+            </div>
+            <div class="settings-notify-row1">
+              <div class="settings-field">
+                <label for="soundPreset">효과음</label>
+                <select id="soundPreset">
+                  <option value="off">끔</option>
+                  <option value="soft" selected>부드러운 톤 (티타늄 펠트)</option>
+                  <option value="chime">맑은 알림 (크리스탈 폴드)</option>
+                  <option value="cockpit">넬타 프리시전 (콕핏)</option>
+                </select>
+              </div>
+              <div class="settings-field">
+                <label for="soundVolume" id="lblSoundVolume">볼륨</label>
+                <select id="soundVolume">
+                  <option value="low">낮음</option>
+                  <option value="normal" selected>보통</option>
+                  <option value="high">높음</option>
+                </select>
+              </div>
+              <button class="button settings-preview-btn" id="previewSound" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3z"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 4a5.5 5.5 0 0 1 0 8"/></svg>
+                <span class="set-btn-label">미리듣기</span>
+              </button>
+            </div>
+            <div class="settings-notify-row2">
+              <label class="settings-toggle-chip" for="notifyOsToggle">
+                <input id="notifyOsToggle" type="checkbox">
+                <span id="lblNotifyOs">백그라운드 OS 알림</span>
+              </label>
+              <label class="settings-toggle-chip" for="notifyPrivacyToggle">
+                <input id="notifyPrivacyToggle" type="checkbox" checked>
+                <span id="lblNotifyPrivacy">잠금화면 내용 숨김</span>
+              </label>
+              <label class="settings-toggle-chip" for="notifyQuietNight">
+                <input id="notifyQuietNight" type="checkbox">
+                <span id="lblNotifyQuietNight">야간 무음 (23~07시)</span>
+              </label>
+              <label class="settings-toggle-chip" for="notifyVibrateToggle" id="notifyVibrateWrap">
+                <input id="notifyVibrateToggle" type="checkbox" checked>
+                <span id="lblNotifyVibrate">진동</span>
+              </label>
+            </div>
+            <p class="settings-micro-hint" id="notifyPermHint" hidden></p>
+          </section>
+        </div>
+
+        <!-- ② 동기화 · 백업 -->
+        <div class="settings-pane" id="settingsPane-sync" role="tabpanel" aria-labelledby="settingsTab-sync" hidden>
+          <section class="settings-section settings-card" id="cloudSettingsSection">
+            <div class="settings-card-head"><h3>기기 간 동기화</h3></div>
+            <div id="desktopCloudControls">
+              <div class="settings-grid-2">
+                <div class="settings-field">
+                  <label for="cloudEndpoint">AWS 앱 주소</label>
+                  <input id="cloudEndpoint" type="url" placeholder="https://…lambda-url.ap-northeast-2.on.aws">
+                </div>
+                <div class="settings-field">
+                  <label for="cloudToken">개인 연결 암호</label>
+                  <input id="cloudToken" type="password" autocomplete="off" placeholder="배포 스크립트에서 받은 암호">
+                </div>
+              </div>
+              <div class="settings-actions settings-card-actions">
+                <button class="button primary" id="connectCloud" type="button">AWS 연결</button>
+                <button class="button" id="syncCloudNow" type="button">지금 동기화</button>
+                <button class="button ghost settings-risk-btn" id="disconnectDesktopCloud" type="button">연결 해제</button>
+              </div>
+              <div class="settings-confirm-slot" data-settings-confirm-slot="desktopCloud"></div>
+              <p class="settings-micro-hint" id="cloudSyncState">대화와 앱 설정만 동기화됩니다. API 키는 각 기기에만 저장됩니다.</p>
+            </div>
+            <div id="pwaCloudControls" hidden>
+              <p id="pwaCloudState">AWS 클라우드에 연결되어 있습니다.</p>
+              <p class="settings-mono-line" id="pwaVersionInfo">현재 앱 버전 확인 중…</p>
+              <div class="settings-actions settings-card-actions">
+                <button class="button primary" id="pwaSyncNow" type="button">지금 동기화</button>
+                <button class="button" id="checkPwaUpdate" type="button">
+                  <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.3-3.4"/><path d="M13 3.5V7h-3.5"/></svg>
+                  <span class="set-btn-label">앱 업데이트 확인</span>
+                </button>
+                <button class="button" id="changeCloudToken" type="button">연결 암호 변경</button>
+                <button class="button ghost settings-risk-btn" id="disconnectCloudDevice" type="button">이 기기 연결 해제</button>
+              </div>
+              <div class="settings-confirm-slot" data-settings-confirm-slot="pwaCloud"></div>
+            </div>
+          </section>
+
+          <section class="settings-section settings-card" id="myboxSettingsSection">
+            <div class="settings-card-head"><h3>MYBOX 백업</h3></div>
+            <div class="settings-field">
+              <label for="myboxToken">개인 액세스 토큰</label>
+              <input id="myboxToken" type="password" autocomplete="off" placeholder="mbx_pat_…">
+            </div>
+            <div class="settings-actions settings-card-actions">
+              <button class="button" id="connectMybox" type="button">MYBOX 연결</button>
+              <button class="button" id="syncMyboxNow" type="button">지금 백업</button>
+              <button class="button ghost settings-risk-btn" id="disconnectMybox" type="button">연결 해제</button>
+            </div>
+            <div class="settings-confirm-slot" data-settings-confirm-slot="mybox"></div>
+            <p class="settings-micro-hint" id="myboxState">이 PC 앱에서 MYBOX로 백업할 수 있습니다. 토큰은 Windows 계정 암호화로만 보관됩니다.</p>
+            <p class="settings-warning settings-micro-hint" id="myboxSecurityNote">MYBOX 토큰은 AWS로 전송되지 않습니다.</p>
+          </section>
+        </div>
+
+        <!-- ③ 웹 검색 -->
+        <div class="settings-pane" id="settingsPane-search" role="tabpanel" aria-labelledby="settingsTab-search" hidden>
+          <section class="settings-section settings-card" id="webSearchSettingsSection">
+            <div class="settings-card-head">
+              <h3 id="webSearchSettingsTitle">웹 검색 (전체 AI 공용 · 자동 이어쓰기)</h3>
+              <button class="button settings-mini-btn" id="refreshSearchUsage" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.3-3.4"/><path d="M13 3.5V7h-3.5"/></svg>
+                <span class="set-btn-label">사용량 갱신</span>
+              </button>
+            </div>
+            <p class="settings-engine-status" id="webSearchStatusText">현재 검색 엔진: 무료 내장 검색 (주가·위키·본문 발췌·뉴스 자동 지원)</p>
+
+            <!-- 3열 컴팩트 텔레메트리 스트립 -->
+            <div class="search-usage-box" id="webSearchUsageBox">
+              <div class="search-usage-head">
+                <strong id="webSearchUsageTitle">이번 달 웹 검색 사용량</strong>
+              </div>
+              <div class="search-usage-grid">
+                <div class="search-usage-meter" id="searchMeter-tavily">
+                  <div class="search-usage-meter-top"><span>Tavily</span><span class="set-num" id="searchCount-tavily">0 / 1,000회</span></div>
+                  <div class="search-usage-bar"><i id="searchBar-tavily"></i></div>
+                </div>
+                <div class="search-usage-meter" id="searchMeter-brave">
+                  <div class="search-usage-meter-top"><span>Brave</span><span class="set-num" id="searchCount-brave">0 / 1,000회</span></div>
+                  <div class="search-usage-bar"><i id="searchBar-brave"></i></div>
+                </div>
+                <div class="search-usage-meter" id="searchMeter-free">
+                  <div class="search-usage-meter-top"><span>무료 내장</span><span class="set-num" id="searchCount-free">0회</span></div>
+                  <div class="search-usage-bar"><i id="searchBar-free"></i></div>
+                </div>
+              </div>
+              <p class="search-usage-foot" id="webSearchUsageFoot">UTC 기준 매월 1일 자동 초기화</p>
+            </div>
+
+            <!-- 3개 제공사 압축 카드 -->
+            <div class="search-key-grid">
+              <div class="search-key-card">
+                <div class="search-key-head">
+                  <span class="search-key-title">1순위 · Tavily <span class="set-pill" id="tavilySearchStatus">미등록</span></span>
+                  <a href="https://app.tavily.com/home" target="_blank" rel="noopener noreferrer">무료 키 발급 ↗</a>
+                </div>
+                <div class="billing-key-row">
+                  <input id="searchKey-tavily" type="password" autocomplete="off" spellcheck="false" placeholder="tvly-... (월 1,000회 무료)">
+                  <button class="button search-key-save" data-search-provider="tavily" type="button">저장</button>
+                  <button class="button ghost search-key-delete" data-search-provider="tavily" type="button">삭제</button>
+                </div>
+              </div>
+
+              <div class="search-key-card">
+                <div class="search-key-head">
+                  <span class="search-key-title">2순위 · Brave <span class="set-pill" id="braveSearchStatus">미등록</span></span>
+                  <a href="https://api-dashboard.search.brave.com/" target="_blank" rel="noopener noreferrer">키 발급 ↗</a>
+                </div>
+                <div class="billing-key-row">
+                  <input id="searchKey-brave" type="password" autocomplete="off" spellcheck="false" placeholder="BSA... (Tavily 소진 시 자동 전환)">
+                  <button class="button search-key-save" data-search-provider="brave" type="button">저장</button>
+                  <button class="button ghost search-key-delete" data-search-provider="brave" type="button">삭제</button>
+                </div>
+                <div class="search-cap-row">
+                  <label for="searchBraveCap">
+                    <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 13 4.4v3.8c0 3.1-2.1 5.1-5 5.8-2.9-.7-5-2.7-5-5.8V4.4z"/></svg>
+                    <span id="searchBraveCapLabel">과금 방지 월 상한</span>
+                  </label>
+                  <select id="searchBraveCap">
+                    <option value="480" selected>480회 (PC+모바일 병행 추천)</option>
+                    <option value="950">950회 (단일 기기 최대)</option>
+                    <option value="200">200회 (보수적 절약)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="search-key-card">
+                <div class="search-key-head">
+                  <span class="search-key-title">네이버 검색 (NAVER API HUB · 일 25,000회)</span>
+                  <span class="set-pill" id="naverSearchStatus">미등록</span>
+                </div>
+                <div class="naver-key-row">
+                  <input id="naverClientIdInput" type="password" autocomplete="off" spellcheck="false" placeholder="Client ID (X-NCP-APIGW-API-KEY-ID)">
+                  <input id="naverClientSecretInput" type="password" autocomplete="off" spellcheck="false" placeholder="Client Secret (X-NCP-APIGW-API-KEY)">
+                  <button class="button" id="saveNaverSearchKey" type="button">저장</button>
+                  <button class="button ghost" id="deleteNaverSearchKey" type="button">삭제</button>
+                </div>
+              </div>
+            </div>
+
+            <details class="settings-more-details" id="webSearchGuideDetails">
+              <summary id="webSearchGuideSummary">검색 엔진 자동 전환 안내</summary>
+              <p id="webSearchSettingsDesc">채팅창 아래 웹 검색을 켜면 모든 AI가 실시간 주가, 위키백과, 웹 본문, 뉴스를 먼저 찾아 답합니다. Tavily 1,000회 → Brave 안전 상한 → 네이버/무료 내장 검색 순으로 자동 전환되며, 네이버 키는 한국어 이미지·뉴스·트렌드 보조에 활용됩니다.</p>
+            </details>
+          </section>
+        </div>
+
+        <!-- ④ API · 크레딧 -->
+        <div class="settings-pane" id="settingsPane-credits" role="tabpanel" aria-labelledby="settingsTab-credits" hidden>
+          <section class="settings-section settings-card" id="settingsApiKeyToolbar">
+            <div class="settings-apikey-bar">
+              <label class="settings-check-label" for="rememberKeys">
+                <input id="rememberKeys" type="checkbox">
+                <span id="rememberKeysLabel">이 PC에 API 키 기억하기</span>
+              </label>
+              <button class="button" id="manageKeys" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5.5" cy="8" r="2.8"/><path d="M8.3 8H14m-2 0v2m-2-2v1.6"/></svg>
+                <span class="set-btn-label">API 키 관리</span>
+              </button>
+            </div>
+            <p class="settings-micro-hint" id="apiKeyStorageNote">켜면 Windows 계정 기반 암호화로 저장하며, 현재 PC 계정에서만 복호화됩니다.</p>
+          </section>
+
+          <section class="settings-section settings-card" id="settingsBillingSection">
+            <div class="billing-title-row">
+              <div>
+                <h3>크레딧 및 사용량</h3>
+                <p class="settings-micro-hint" id="settingsBillingSub">제공사 잔액과 앱 사용량을 확인합니다.</p>
+              </div>
+              <button class="button settings-mini-btn" id="refreshAllBilling" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.3-3.4"/><path d="M13 3.5V7h-3.5"/></svg>
+                <span class="set-btn-label">새로고침</span>
+              </button>
+            </div>
+            <div class="billing-grid">
+              <article class="billing-card" data-billing-provider="openrouter">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="4.5" r="1.8"/><circle cx="12" cy="11.5" r="1.8"/><path d="M5.7 7.3 10.3 5.2M5.7 8.7l4.6 2.1"/></svg>OpenRouter</span>
+                  <strong class="set-num" id="billingValue-openrouter">미조회</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-openrouter">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="openrouter" type="button">조회</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">조회 키 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-openrouter">잔액 조회용 Management Key가 필요합니다.</p>
+                  <div class="billing-key-row"><input id="billingKey-openrouter" type="password" autocomplete="off" spellcheck="false" placeholder="Management API Key"><button class="button billing-save" data-provider="openrouter" type="button">저장</button><button class="button ghost billing-delete" data-provider="openrouter" type="button" title="저장한 조회 키 삭제">삭제</button></div>
+                  <div class="billing-links"><a href="https://openrouter.ai/activity" target="_blank" rel="noopener noreferrer">사용 내역 ↗</a><a href="https://openrouter.ai/docs/api/api-reference/credits/get-credits" target="_blank" rel="noopener noreferrer">키 안내 ↗</a></div>
+                </details>
+              </article>
+
+              <article class="billing-card" data-billing-provider="openai">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="8,2 13.2,5 13.2,11 8,14 2.8,11 2.8,5"/></svg>OpenAI</span>
+                  <strong class="set-num" id="billingValue-openai">미조회</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-openai">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="openai" type="button">조회</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">조회 키 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-openai">최근 30일 조직 비용 · Admin Key 필요</p>
+                  <div class="billing-key-row"><input id="billingKey-openai" type="password" autocomplete="off" spellcheck="false" placeholder="Admin API Key"><button class="button billing-save" data-provider="openai" type="button">저장</button><button class="button ghost billing-delete" data-provider="openai" type="button" title="저장한 조회 키 삭제">삭제</button></div>
+                  <div class="billing-links"><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer">잔액 ↗</a><a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer">사용량 ↗</a><a href="https://developers.openai.com/api/docs/guides/admin-apis" target="_blank" rel="noopener noreferrer">Admin 키 ↗</a></div>
+                </details>
+              </article>
+
+              <article class="billing-card" data-billing-provider="anthropic">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 13 8 3l3.5 10M5.7 9.8h4.6"/></svg>Anthropic</span>
+                  <strong class="set-num" id="billingValue-anthropic">미조회</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-anthropic">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="anthropic" type="button">조회</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">조회 키 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-anthropic">최근 30일 조직 비용 · Admin Key 필요</p>
+                  <div class="billing-key-row"><input id="billingKey-anthropic" type="password" autocomplete="off" spellcheck="false" placeholder="Admin API Key"><button class="button billing-save" data-provider="anthropic" type="button">저장</button><button class="button ghost billing-delete" data-provider="anthropic" type="button" title="저장한 조회 키 삭제">삭제</button></div>
+                  <div class="billing-links"><a href="https://platform.claude.com/usage" target="_blank" rel="noopener noreferrer">사용량 ↗</a><a href="https://platform.claude.com/docs/en/manage-claude/usage-cost-analytics-api" target="_blank" rel="noopener noreferrer">Admin 키 ↗</a></div>
+                </details>
+              </article>
+
+              <article class="billing-card local-only" data-billing-provider="google">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 9.7 6.3 13.8 8 9.7 9.7 8 13.8 6.3 9.7 2.2 8 6.3 6.3z"/></svg>Google AI Studio</span>
+                  <strong class="set-num" id="billingValue-google">앱 사용량</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-google">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="google" type="button">갱신</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">안내 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-google">AI Studio API 키(무료/유료 등급)로 PC·모바일 모두에서 사용합니다.</p>
+                  <div class="billing-links"><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">AI Studio 열기 ↗</a></div>
+                </details>
+              </article>
+
+              <article class="billing-card local-only" data-billing-provider="meta">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5c0-2.5 1.4-4 2.8-4 1.3 0 2.1 1.1 2.7 2.4.6-1.3 1.4-2.4 2.7-2.4 1.4 0 2.8 1.5 2.8 4 0 1.6-.9 2.5-2.1 2.5-1.2 0-2-.9-3.4-3-1.4 2.1-2.2 3-3.4 3-1.2 0-2.1-.9-2.1-2.5Z"/></svg>Meta Model API</span>
+                  <strong class="set-num" id="billingValue-meta">앱 사용량</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-meta">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="meta" type="button">갱신</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">안내 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-meta">계정 사용량과 청구 정보는 Meta 대시보드에서 확인하세요.</p>
+                  <div class="billing-links"><a href="https://dev.meta.ai/" target="_blank" rel="noopener noreferrer">Meta 대시보드 ↗</a></div>
+                </details>
+              </article>
+
+              <article class="billing-card local-only" data-billing-provider="antigravity" id="billingCardAntigravity">
+                <div class="billing-card-head">
+                  <span class="billing-prov-name"><svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 13 8 3l5 10"/><path d="M5.5 9.5h5"/></svg>Google Antigravity (PC)</span>
+                  <strong class="set-num" id="billingValue-antigravity">구독 연동</strong>
+                </div>
+                <div class="billing-metric-row">
+                  <div class="billing-local set-num" id="billingLocal-antigravity">이 앱 사용량 불러오는 중</div>
+                  <button class="button settings-mini-btn billing-refresh" data-provider="antigravity" type="button">갱신</button>
+                </div>
+                <details class="settings-card-more">
+                  <summary class="settings-more-toggle">안내 · 링크</summary>
+                  <p class="settings-micro-hint" id="billingState-antigravity">PC의 공식 agy CLI(Google AI Pro 할당량)를 사용합니다.</p>
+                  <div class="billing-links"><a href="https://antigravity.google/docs/cli/headless/" target="_blank" rel="noopener noreferrer">CLI 문서 ↗</a></div>
+                </details>
+              </article>
+            </div>
+            <p class="billing-footnote">조회 키는 모델 요청에 전달되지 않으며 로컬 암호화로만 보관됩니다. Google·Meta는 앱 집계 토큰만 표시합니다.</p>
+          </section>
+        </div>
+
+        <!-- ⑤ 데이터 -->
+        <div class="settings-pane" id="settingsPane-data" role="tabpanel" aria-labelledby="settingsTab-data" hidden>
+          <section class="settings-section settings-card" id="settingsDataSection">
+            <div class="settings-card-head"><h3>대화 데이터</h3></div>
+            <p class="settings-micro-hint" id="historyCount">대화 자동 저장이 켜져 있습니다.</p>
+            <div class="settings-path-chip" id="historyStorageLocation">저장 위치: %LOCALAPPDATA%\Orbit AI Studio</div>
+            <div class="settings-actions settings-card-actions">
+              <button class="button" id="exportChats" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10.5V2.5M5 5.5 8 2.5l3 3"/><path d="M3 12.5h10"/></svg>
+                <span class="set-btn-label">대화 내보내기</span>
+              </button>
+              <button class="button" id="importChats" type="button">
+                <svg class="set-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M5 7.5 8 10.5l3-3"/><path d="M3 12.5h10"/></svg>
+                <span class="set-btn-label">가져오기</span>
+              </button>
+              <input id="importFile" type="file" accept="application/json,.json" hidden>
+            </div>
+            <p class="settings-micro-hint" id="settingsExportNote">내보내기 파일에는 대화·모델 설정만 포함되며 API 키는 제외됩니다.</p>
+          </section>
+
+          <section class="settings-section settings-card settings-danger-zone" id="settingsDangerZone">
+            <div class="settings-danger-row">
+              <div>
+                <h3 id="settingsDangerTitle">위험 구역</h3>
+                <p class="settings-micro-hint" id="settingsDangerDesc">저장된 대화를 모두 삭제합니다. 내보낸 백업 파일이 없으면 복구할 수 없습니다.</p>
+              </div>
+              <button class="button ghost settings-risk-btn" id="deleteAllChats" type="button">전체 기록 삭제</button>
+            </div>
+            <div class="settings-confirm-slot" data-settings-confirm-slot="deleteAll"></div>
+          </section>
+        </div>
+
+        <!-- 공유 인라인 2단 확인 바 (window.confirm 완전 대체 · 5초 자동 해제) -->
+        <div class="settings-inline-confirm" id="settingsInlineConfirmBar" hidden role="alertdialog" aria-live="assertive">
+          <div class="settings-confirm-copy">
+            <svg class="set-ico settings-confirm-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 14 13H2z"/><path d="M8 6.4v3.2M8 11.4h.01"/></svg>
+            <span id="settingsConfirmText">작업을 진행할까요?</span>
+          </div>
+          <div class="settings-confirm-actions">
+            <span class="settings-confirm-timer set-num" id="settingsConfirmTimer">5s</span>
+            <button class="button ghost" id="settingsConfirmCancel" type="button">취소</button>
+            <button class="button primary" id="settingsConfirmProceed" type="button">실행</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="cmdPaletteDialog" aria-label="명령 팔레트">
+    <div class="cmd-search-row">
+      <svg class="cmd-search-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.4 10.4 3.1 3.1"/></svg>
+      <input id="cmdPaletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="명령, 테마, 모델, 최근 대화 검색…" aria-label="명령 검색">
+      <kbd class="kbd-chip">ESC</kbd>
+    </div>
+    <div class="cmd-list" id="cmdPaletteList" role="listbox" aria-label="명령 목록"></div>
+    <div class="cmd-empty" id="cmdPaletteEmpty" hidden>일치하는 명령이 없습니다.</div>
+    <div class="cmd-footer">
+      <div class="cmd-footer-keys">
+        <span class="cmd-footer-pair"><kbd class="kbd-chip">↑↓</kbd><span id="cmdHintMove">이동</span></span>
+        <span class="cmd-footer-pair"><kbd class="kbd-chip">Enter</kbd><span id="cmdHintRun">실행</span></span>
+        <span class="cmd-footer-pair"><kbd class="kbd-chip">Esc</kbd><span id="cmdHintClose">닫기</span></span>
+      </div>
+      <span id="cmdPaletteBrand">Nelta Cockpit</span>
+    </div>
+  </dialog>
+  <script src="/i18n.js?v=nelta13"></script>
+  <script src="/app-chat.js?v=nelta13"></script>
+  <script src="/app-dev.js?v=nelta13"></script>
+</body>
+</html>

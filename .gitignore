@@ -1,0 +1,38 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+credentials.json
+
+# Python / Node / Build / Backups / Artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+build/
+dist/
+backups/
+*.log
+*.bak
+*.zip
+*.exe
+
+# Local-only independent DoubleCheck verifier & hooks
+.doublecheck.json
+.doublecheck_last_fail.txt
+doublecheck_gui*.py
+nelta_doublecheck.py
+nelta.doublecheck.json
+DoubleCheck.exe
+*DoubleCheck*.bat
+git-hooks/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

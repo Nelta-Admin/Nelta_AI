@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="22 30 212 196" fill="none" aria-label="Nelta">
+  <style>
+    .na-1 { stop-color: #F8FAFC; }
+    .na-2 { stop-color: #94A3B8; }
+    .nb-1 { stop-color: #FF5A36; }
+    .nb-2 { stop-color: #FF8A4C; }
+    @media (prefers-color-scheme: light) {
+      .na-1 { stop-color: #111318; }
+      .na-2 { stop-color: #333945; }
+      .nb-1 { stop-color: #E03E1A; }
+      .nb-2 { stop-color: #F25C2A; }
+    }
+  </style>
+  <defs>
+    <linearGradient id="na" x1="31" y1="40" x2="150" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" class="na-1"/>
+      <stop offset="100%" class="na-2"/>
+    </linearGradient>
+    <linearGradient id="nb" x1="139" y1="40" x2="225" y2="216" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" class="nb-1"/>
+      <stop offset="100%" class="nb-2"/>
+    </linearGradient>
+  </defs>
+  <path d="M31 216 L122.7 40 L145.7 84.1 L95.7 180 L149.9 180 L168.6 216 Z" fill="url(#na)"/>
+  <path d="M139.2 128 L185 216 L225 216 L225 40 L185 40 L185 128 L162.1 84 Z" fill="url(#nb)"/>
+</svg>
