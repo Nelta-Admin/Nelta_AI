@@ -1914,9 +1914,33 @@
     }
     body.theme-light .web-search-toggle.is-on .ui-ico{color:#E54826}
     .gemini-start{border-radius:10px!important}
-    .voice-input-btn{
+    .camera-photo-btn,.voice-input-btn{
       width:36px;height:36px;padding:0!important;border-radius:10px!important;
       display:inline-flex;align-items:center;justify-content:center;flex:none;
+    }
+    .camera-photo-btn.has-photos{
+      background:var(--nelta-accent-soft)!important;border-color:var(--nelta-accent)!important;color:var(--nelta-accent)!important;
+    }
+    .composer-attachments{
+      display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;
+    }
+    .attachment-thumb{
+      position:relative;width:54px;height:54px;border-radius:10px;overflow:hidden;flex:none;
+      border:1px solid var(--nelta-ti-border-strong);background:var(--nelta-ti-elev);
+    }
+    .attachment-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .attachment-remove{
+      position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:999px;border:0;
+      background:rgba(15,23,42,.84);color:#F8FAFC;font-size:12px;line-height:1;
+      display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;
+    }
+    .attachment-remove:hover{background:var(--nelta-accent);color:#FFFFFF}
+    .message-user-photos{
+      display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;
+    }
+    .message-user-photo-thumb{
+      width:76px;height:76px;border-radius:10px;object-fit:cover;display:block;
+      border:1px solid var(--nelta-ti-border-strong);background:var(--nelta-ti-elev);
     }
     .voice-input-btn.is-listening{
       background:rgba(255,90,54,.16)!important;border-color:#FF5A36!important;color:#FF5A36!important;
@@ -1965,9 +1989,9 @@
       .composer{padding:10px 10px 8px 12px!important}
       .composer-bottom{gap:6px}
       .composer-hint{display:none!important}
-      .composer-actions{width:100%;justify-content:flex-end;gap:6px}
-      .web-search-toggle,.gemini-start{height:34px!important;padding:0 9px!important;font-size:11.5px!important}
-      .voice-input-btn{width:34px!important;height:34px!important}
+      .composer-actions{width:100%;justify-content:flex-end;gap:5px}
+      .web-search-toggle,.gemini-start{height:34px!important;padding:0 8px!important;font-size:11px!important}
+      .camera-photo-btn,.voice-input-btn{width:34px!important;height:34px!important}
       .send-button{width:34px!important;height:34px!important}
       .footnote{font-size:11px!important}
     }

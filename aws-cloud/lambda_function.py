@@ -505,6 +505,69 @@ def _models(provider, key):
     return result[:3000]
 
 
+_ALLOWED_IMAGE_MIMES = ("image/jpeg", "image/png", "image/webp")
+_BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\r\n]+$")
+
+
+def _validate_safe_messages(messages):
+    if not isinstance(messages, list) or not messages or len(messages) > 100:
+        raise OrbitError("대화 내용을 확인해 주세요.")
+    safe = []
+    for item in messages:
+        if not isinstance(item, dict) or item.get("role") not in ("user", "assistant") or not isinstance(item.get("content"), str) or len(item["content"]) > 200_000:
+            raise OrbitError("대화 내용을 확인해 주세요.")
+        entry = {"role": item["role"], "content": item["content"]}
+        raw_imgs = item.get("images")
+        if isinstance(raw_imgs, list) and raw_imgs and item["role"] == "user":
+            clean_imgs = []
+            for img in raw_imgs[:3]:
+                if not isinstance(img, dict):
+                    continue
+                mime = str(img.get("mime") or "").strip().lower()
+                b64 = str(img.get("data") or "").strip()
+                if mime not in _ALLOWED_IMAGE_MIMES or not b64 or len(b64) > 1_600_000 or not _BASE64_RE.fullmatch(b64):
+                    raise OrbitError("첨부 이미지 형식 또는 크기를 확인해 주세요.")
+                clean_imgs.append({"mime": mime, "data": b64})
+            if clean_imgs:
+                entry["images"] = clean_imgs
+        safe.append(entry)
+    return safe
+
+
+def _format_cloud_messages(provider, messages):
+    if provider in ("openrouter", "openai", "meta"):
+        out = []
+        for item in messages:
+            imgs = item.get("images") or []
+            if imgs and item["role"] == "user":
+                parts = [{"type": "text", "text": item["content"] or " "}]
+                for img in imgs:
+                    parts.append({"type": "image_url", "image_url": {"url": f"data:{img['mime']};base64,{img['data']}"}})
+                out.append({"role": item["role"], "content": parts})
+            else:
+                out.append({"role": item["role"], "content": item["content"]})
+        return out
+    if provider == "anthropic":
+        out = []
+        for item in messages:
+            imgs = item.get("images") or []
+            if imgs and item["role"] == "user":
+                parts = [{"type": "image", "source": {"type": "base64", "media_type": img["mime"], "data": img["data"]}} for img in imgs]
+                parts.append({"type": "text", "text": item["content"] or " "})
+                out.append({"role": item["role"], "content": parts})
+            else:
+                out.append({"role": item["role"], "content": item["content"]})
+        return out
+    out = []
+    for item in messages:
+        parts = [{"text": item["content"] or " "}]
+        if item["role"] == "user":
+            for img in (item.get("images") or []):
+                parts.append({"inlineData": {"mimeType": img["mime"], "data": img["data"]}})
+        out.append({"role": "model" if item["role"] == "assistant" else "user", "parts": parts})
+    return out
+
+
 def _chat(provider, key, body, owner):
     model = body.get("model")
     messages = body.get("messages")
@@ -513,15 +576,9 @@ def _chat(provider, key, body, owner):
         raise OrbitError("모델 ID를 확인해 주세요.")
     if effort is not None and effort not in ("low", "medium", "high", "xhigh", "max"):
         raise OrbitError("추론 강도 설정을 확인해 주세요.")
-    if not isinstance(messages, list) or not messages or len(messages) > 100:
-        raise OrbitError("대화 내용을 확인해 주세요.")
-    safe = []
-    for item in messages:
-        if not isinstance(item, dict) or item.get("role") not in ("user", "assistant") or not isinstance(item.get("content"), str) or len(item["content"]) > 200_000:
-            raise OrbitError("대화 내용을 확인해 주세요.")
-        safe.append({"role": item["role"], "content": item["content"]})
+    safe = _validate_safe_messages(messages)
     if provider in ("openrouter", "openai", "meta"):
-        payload = {"model": model, "messages": safe}
+        payload = {"model": model, "messages": _format_cloud_messages(provider, safe)}
         if effort:
             payload["reasoning_effort"] = effort
         response = _provider_request(PROVIDERS[provider]["chat"], provider, key, payload)
@@ -534,12 +591,12 @@ def _chat(provider, key, body, owner):
         except (KeyError, IndexError, TypeError):
             raise OrbitError("모델 응답에 답변이 없었습니다.", 502) from None
     elif provider == "anthropic":
-        response = _provider_request(PROVIDERS[provider]["chat"], provider, key, {"model": model, "max_tokens": 4096, "messages": safe})
+        response = _provider_request(PROVIDERS[provider]["chat"], provider, key, {"model": model, "max_tokens": 4096, "messages": _format_cloud_messages(provider, safe)})
         answer = "".join(str(b.get("text", "")) for b in response.get("content", []) if b.get("type") == "text")
         usage = response.get("usage", {})
         result_usage = {k: v for k, v in {"input": usage.get("input_tokens"), "output": usage.get("output_tokens")}.items() if v is not None}
     else:
-        contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in safe]
+        contents = _format_cloud_messages("google", safe)
         url = PROVIDERS[provider]["chat"] + urllib.parse.quote(model, safe="/") + ":generateContent?" + urllib.parse.urlencode({"key": key})
         response = _provider_request(url, provider, key, {"contents": contents})
         try:
@@ -607,13 +664,7 @@ def _chat_stream_events(provider, key, body, owner):
         raise OrbitError("모델 ID를 확인해 주세요.")
     if effort is not None and effort not in ("low", "medium", "high", "xhigh", "max"):
         raise OrbitError("추론 강도 설정을 확인해 주세요.")
-    if not isinstance(messages, list) or not messages or len(messages) > 100:
-        raise OrbitError("대화 내용을 확인해 주세요.")
-    safe = []
-    for item in messages:
-        if not isinstance(item, dict) or item.get("role") not in ("user", "assistant") or not isinstance(item.get("content"), str) or len(item["content"]) > 200_000:
-            raise OrbitError("대화 내용을 확인해 주세요.")
-        safe.append({"role": item["role"], "content": item["content"]})
+    safe = _validate_safe_messages(messages)
     return _iter_chat_stream(provider, key, model, safe, effort, owner)
 
 
@@ -622,18 +673,18 @@ def _iter_chat_stream(provider, key, model, messages, effort, owner):
     answer_parts = []
     extra_headers = None
     if provider in ("openrouter", "openai", "meta"):
-        payload = {"model": model, "messages": messages, "stream": True}
+        payload = {"model": model, "messages": _format_cloud_messages(provider, messages), "stream": True}
         if effort:
             payload["reasoning_effort"] = effort
         if provider in ("openrouter", "openai"):
             payload["stream_options"] = {"include_usage": True}
         url = PROVIDERS[provider]["chat"]
     elif provider == "anthropic":
-        payload = {"model": model, "max_tokens": 4096, "messages": messages, "stream": True}
+        payload = {"model": model, "max_tokens": 4096, "messages": _format_cloud_messages(provider, messages), "stream": True}
         extra_headers = {"anthropic-version": "2023-06-01"}
         url = PROVIDERS[provider]["chat"]
     else:
-        contents = [{"role": "model" if item["role"] == "assistant" else "user", "parts": [{"text": item["content"]}]} for item in messages]
+        contents = _format_cloud_messages("google", messages)
         payload = {"contents": contents}
         url = PROVIDERS[provider]["chat"] + urllib.parse.quote(model, safe="/") + ":streamGenerateContent?" + urllib.parse.urlencode({"key": key, "alt": "sse"})
 

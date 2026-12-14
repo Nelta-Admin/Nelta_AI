@@ -563,6 +563,7 @@
       else if(kind==="cpu"){add("rect",{x:4.4,y:4.4,width:7.2,height:7.2,rx:1.2});add("path",{d:"M6.5 2.4v2M9.5 2.4v2M6.5 11.6v2M9.5 11.6v2M2.4 6.5h2M2.4 9.5h2M11.6 6.5h2M11.6 9.5h2"});}
       else if(kind==="chat"){add("path",{d:"M3 4.2A1.4 1.4 0 0 1 4.4 2.8h7.2A1.4 1.4 0 0 1 13 4.2v5.4a1.4 1.4 0 0 1-1.4 1.4H6.4L3.2 13.2V4.2Z"});}
       else if(kind==="mic"){add("rect",{x:5.6,y:2,width:4.8,height:7.4,rx:2.4});add("path",{d:"M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2V14M5.8 14h4.4"});}
+      else if(kind==="camera"){add("path",{d:"M2.2 5.2A1.4 1.4 0 0 1 3.6 3.8h1.8l1-1.3h3.2l1 1.3h1.8a1.4 1.4 0 0 1 1.4 1.4v6.6a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4Z"});add("circle",{cx:8,cy:8.4,r:2.3});}
       else if(kind==="volume"){add("path",{d:"M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3Z"});add("path",{d:"M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 4a5.5 5.5 0 0 1 0 8"});}
       else if(kind==="stop"){add("rect",{x:4,y:4,width:8,height:8,rx:1.5,fill:"currentColor"});}
       else{add("circle",{cx:8,cy:8,r:5.8});add("path",{d:"M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"});}
@@ -2146,9 +2147,14 @@
       }finally{removeTyping();setChatBusy(false);if(!isMobileInputLayout())$("prompt").focus();}
     }
     async function sendMessage(prefill){
-      if(busy)return;const prompt=(prefill==null?$("prompt").value:prefill).trim();if(!prompt)return;
+      if(busy)return;
+      const attachedPhotos=(prefill==null&&window.NeltaVision)?window.NeltaVision.getPendingSnapshot():[];
+      let prompt=(prefill==null?$("prompt").value:prefill).trim();
+      if(!prompt&&!attachedPhotos.length)return;
+      if(!prompt&&attachedPhotos.length)prompt=(I18N[uiLang]?.cameraDefaultPrompt)||"이 사진을 보고 핵심 내용을 설명해 줘.";
       const model=modelInput.value.trim();if(!model){showToast("모델 ID를 입력하거나 모델 목록을 불러와 주세요.");modelInput.focus();return;}
       if(!configured.includes(providerSelect.value)){showToast("먼저 주 제공사의 API 키를 등록해 주세요.");openKeys(providerSelect.value);return;}
+      if(attachedPhotos.length&&window.NeltaVision)window.NeltaVision.clear();
       const primary={provider:providerSelect.value,model};
       const requestHistory=messages.concat([{role:"user",content:prompt}]);
       primary.reasoning_effort=resolveReasoningEffort(primary.provider,primary.model,requestHistory,$("reasoningEffort").value);
@@ -2161,7 +2167,21 @@
       if(window.NeltaVoice)window.NeltaVoice.stopDictation();
       NeltaNotify.trigger("send");$("welcome").hidden=true;$("chatTitle").textContent=messages.some((item)=>item.role==="user")?"대화 중":prompt.slice(0,35);
       $("chatSubtitle").textContent=providers[primary.provider].name+" · "+primary.model+" · 추론 "+effortLabel;
-      messages.push({role:"user",content:prompt});appendMessage("user",prompt);
+      messages.push({role:"user",content:prompt});
+      const userBubble=appendMessage("user",prompt);
+      if(attachedPhotos.length&&userBubble?.element){
+        const body=userBubble.element.querySelector(".message-body");
+        if(body){
+          const strip=document.createElement("div");strip.className="message-user-photos";
+          attachedPhotos.forEach((ph)=>{
+            const img=document.createElement("img");img.className="message-user-photo-thumb";
+            img.src=ph.previewUrl;img.alt=(I18N[uiLang]?.cameraAttachedAria)||"첨부 사진";
+            strip.append(img);
+          });
+          body.append(strip);
+          scrollConversationToBottom();
+        }
+      }
       $("prompt").value="";$("prompt").style.height="auto";chatAbortController=new AbortController();setChatBusy(true);
       try{
         let outboundMessages=compressOutboundHistory(messages);
@@ -2189,7 +2209,7 @@
             if(searchErr?.name==='AbortError'){showToast('검색을 중지했어요.');return;}
             showToast('웹 검색 실패('+searchErr.message+') · 일반 답변으로 진행합니다.');
           }
-        }else if(/(사진|이미지|포토|실물|외관|생김새|photo|picture|image|(모습|얼굴|풍경|디자인)\s*(보여|찾아))/i.test(prompt)){
+        }else if(!attachedPhotos.length&&/(사진|이미지|포토|실물|외관|생김새|photo|picture|image|(모습|얼굴|풍경|디자인)\s*(보여|찾아))/i.test(prompt)){
           showToast('실제 사진을 함께 보려면 웹 검색을 켜 주세요.');
         }
         if(/(그래프|차트|시각화|추이|비교|비중|막대|꺾은선|도넛|chart|graph|visual)/i.test(prompt)&&outboundMessages.length){const chartHint="\n\n[출력 형식 안내] 수치 비교·추이·비중을 설명할 때는 본문 설명 뒤에 ```chart 코드블록으로 JSON만 출력해 주세요: {\"type\":\"bar|line|donut\",\"title\":\"제목\",\"unit\":\"단위\",\"labels\":[\"항목1\",\"항목2\"],\"values\":[1,2]}. type은 bar·line·donut 중 하나, labels와 values 길이는 같게, 값은 숫자만 사용하세요.";const lastOutbound={...outboundMessages[outboundMessages.length-1],content:String(outboundMessages[outboundMessages.length-1].content||"")+chartHint};outboundMessages=outboundMessages.slice(0,-1).concat([lastOutbound]);}
@@ -2206,6 +2226,12 @@
           if(styleGuidance&&outboundMessages.length){
             const lastIndex=outboundMessages.length-1,lastItem=outboundMessages[lastIndex];
             if(lastItem&&lastItem.role==="user")outboundMessages=outboundMessages.slice(0,lastIndex).concat([{...lastItem,content:String(lastItem.content||"")+"\n\n[응답 지침] "+styleGuidance}]);
+          }
+        }
+        if(attachedPhotos.length&&outboundMessages.length){
+          const lastIndex=outboundMessages.length-1,lastItem=outboundMessages[lastIndex];
+          if(lastItem&&lastItem.role==="user"){
+            outboundMessages=outboundMessages.slice(0,lastIndex).concat([{...lastItem,images:attachedPhotos.map((p)=>({mime:p.mime,data:p.data}))}]);
           }
         }
         let display="A · "+(providers[primary.provider]?.name||primary.provider)+" · "+primary.model+searchBadge+(primary.routeNote||"")+" · 초안";
@@ -2541,6 +2567,7 @@
         }
         cmds.push({id:"act-keys",cat:catQuick,icon:"key",title:d.cmdOpenKeys||"API 키 관리",keywords:"api key keys credentials 키 관리",opensModal:true,run:()=>openKeys()});
         cmds.push({id:"act-search",cat:catQuick,icon:"globe",title:d.cmdToggleSearch||"웹 검색 전환",keywords:"web search tavily brave naver 웹 검색",pill:webSearchEnabled?"ON":"OFF",pillOn:webSearchEnabled,opensModal:false,run:()=>setWebSearchEnabled(!webSearchEnabled,true)});
+        cmds.push({id:"act-camera",cat:catQuick,icon:"camera",title:d.cmdCameraPhoto||"사진 찍기 · 이미지 첨부",keywords:"camera photo image picture vision 카메라 사진 이미지 첨부",opensModal:false,run:()=>{if(window.NeltaVision)window.NeltaVision.openPicker();}});
         cmds.push({id:"act-voice",cat:catQuick,icon:"mic",title:d.cmdVoiceInput||"음성으로 질문하기",keywords:"voice mic speech dictate 음성 마이크",opensModal:false,run:()=>{if(window.NeltaVoice)window.NeltaVoice.toggleDictation();}});
         cmds.push({id:"act-gemini",cat:catQuick,icon:"sparkles",title:d.cmdGeminiHandoff||"Gemini로 질문",keywords:"gemini handoff google 제미나이",opensModal:true,run:()=>startGeminiHandoff()});
 
@@ -2882,12 +2909,146 @@
       return {init,toggleDictation,stopDictation,toggleSpeak,stopSpeak,cleanTextForSpeech,syncMicBtn,isListening:()=>listening,isSpeaking:()=>Boolean(activeSpeakBtn)};
     })();
     window.NeltaVoice=NeltaVoice;
+    /* ===== Nelta Vision Engine (Camera / Photo / Clipboard Resize & Attach) ===== */
+    const NeltaVision=(()=>{
+      const MAX_PHOTOS=3,MAX_DIM=1280,JPEG_QUALITY=0.82;
+      let pending=[],initialized=false,seq=0;
+
+      function syncBtn(){
+        const btn=$("cameraPhotoBtn"),strip=$("composerAttachments");
+        const d=I18N[uiLang]||I18N.ko;
+        if(btn){
+          btn.classList.toggle("has-photos",pending.length>0);
+          btn.title=d.cameraPhotoTitle||"사진 찍기 · 이미지 첨부 (최대 3장)";
+          btn.setAttribute("aria-label",btn.title);
+        }
+        if(strip)strip.setAttribute("aria-label",d.cameraAttachedAria||"첨부 사진");
+      }
+
+      function renderStrip(){
+        const strip=$("composerAttachments");
+        if(!strip)return;
+        strip.replaceChildren();
+        if(!pending.length){strip.hidden=true;syncBtn();return;}
+        const d=I18N[uiLang]||I18N.ko;
+        pending.forEach((item,idx)=>{
+          const wrap=document.createElement("div");wrap.className="attachment-thumb";wrap.setAttribute("role","listitem");
+          const img=document.createElement("img");img.src=item.previewUrl;img.alt=d.cameraAttachedAria||"첨부 사진";
+          const rm=document.createElement("button");rm.type="button";rm.className="attachment-remove";
+          rm.textContent="×";rm.setAttribute("aria-label",d.cameraRemovePhoto||"사진 제거");
+          rm.addEventListener("click",()=>removeAt(idx));
+          wrap.append(img,rm);strip.append(wrap);
+        });
+        strip.hidden=false;syncBtn();
+      }
+
+      function compressFile(file){
+        return new Promise((resolve,reject)=>{
+          if(!file||!String(file.type||"").startsWith("image/")){reject(new Error("not_image"));return;}
+          const reader=new FileReader();
+          reader.onerror=()=>reject(new Error("read_error"));
+          reader.onload=()=>{
+            const dataUrl=String(reader.result||"");
+            const img=new Image();
+            img.onerror=()=>reject(new Error("decode_error"));
+            img.onload=()=>{
+              try{
+                let w=img.naturalWidth||img.width||1,h=img.naturalHeight||img.height||1;
+                if(w>MAX_DIM||h>MAX_DIM){
+                  const scale=MAX_DIM/Math.max(w,h);
+                  w=Math.max(1,Math.round(w*scale));h=Math.max(1,Math.round(h*scale));
+                }
+                const canvas=document.createElement("canvas");
+                canvas.width=w;canvas.height=h;
+                const ctx=canvas.getContext("2d");
+                if(!ctx){reject(new Error("canvas_error"));return;}
+                ctx.fillStyle="#FFFFFF";ctx.fillRect(0,0,w,h);
+                ctx.drawImage(img,0,0,w,h);
+                const outUrl=canvas.toDataURL("image/jpeg",JPEG_QUALITY);
+                const comma=outUrl.indexOf(",");
+                if(comma<0){reject(new Error("encode_error"));return;}
+                resolve({id:++seq,mime:"image/jpeg",data:outUrl.slice(comma+1),previewUrl:outUrl});
+              }catch(err){reject(err);}
+            };
+            img.src=dataUrl;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function addFiles(fileList){
+        const files=Array.from(fileList||[]).filter((f)=>f&&String(f.type||"").startsWith("image/"));
+        if(!files.length)return 0;
+        const d=I18N[uiLang]||I18N.ko;
+        let added=0;
+        for(const file of files){
+          if(pending.length>=MAX_PHOTOS){
+            showToast(d.cameraMaxPhotos||"사진은 한 번에 최대 3장까지 첨부할 수 있어요.");
+            break;
+          }
+          try{
+            const photo=await compressFile(file);
+            pending.push(photo);added++;
+          }catch(_){
+            showToast(d.cameraReadFail||"이미지를 불러오지 못했습니다. 다른 사진을 선택해 주세요.");
+          }
+        }
+        renderStrip();
+        return added;
+      }
+
+      function removeAt(idx){
+        if(idx<0||idx>=pending.length)return;
+        pending.splice(idx,1);renderStrip();
+      }
+
+      function clear(){
+        pending=[];renderStrip();
+      }
+
+      function getPendingSnapshot(){
+        return pending.map((p)=>({id:p.id,mime:p.mime,data:p.data,previewUrl:p.previewUrl}));
+      }
+
+      function openPicker(){
+        const input=$("cameraPhotoInput");
+        if(input)input.click();
+      }
+
+      function init(){
+        if(initialized)return;initialized=true;
+        $("cameraPhotoBtn")?.addEventListener("click",()=>openPicker());
+        $("cameraPhotoInput")?.addEventListener("change",(event)=>{
+          const files=event.target?.files;
+          if(files&&files.length)addFiles(files);
+          if(event.target)event.target.value="";
+        });
+        $("prompt")?.addEventListener("paste",(event)=>{
+          const items=event.clipboardData?.items;
+          if(!items)return;
+          const imgFiles=[];
+          for(const item of items){
+            if(item.kind==="file"&&String(item.type||"").startsWith("image/")){
+              const f=item.getAsFile();if(f)imgFiles.push(f);
+            }
+          }
+          if(imgFiles.length){
+            event.preventDefault();
+            addFiles(imgFiles);
+          }
+        });
+        syncBtn();
+      }
+
+      return {init,openPicker,addFiles,removeAt,clear,getPendingSnapshot,getPendingCount:()=>pending.length,syncBtn,compressFile};
+    })();
+    window.NeltaVision=NeltaVision;
     async function initializeConnectivity(){
       if(CLOUD_MODE){
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;

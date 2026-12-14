@@ -1749,7 +1749,11 @@ def _list_models(provider: str) -> list[dict[str, str]]:
     return result[:3000]
 
 
-def _validate_messages(value: object) -> list[dict[str, str]]:
+_ALLOWED_IMAGE_MIMES = ("image/jpeg", "image/png", "image/webp")
+_BASE64_RE = re.compile(r"^[A-Za-z0-9+/=\r\n]+$")
+
+
+def _validate_messages(value: object) -> list[dict]:
     if not isinstance(value, list) or not value or len(value) > 100:
         raise ProviderError("대화 내용을 확인해 주세요.")
     result = []
@@ -1759,19 +1763,70 @@ def _validate_messages(value: object) -> list[dict[str, str]]:
         content = item.get("content")
         if not isinstance(content, str) or len(content) > 200_000:
             raise ProviderError("메시지가 너무 깁니다.")
-        result.append({"role": item["role"], "content": content})
+        entry: dict = {"role": item["role"], "content": content}
+        raw_images = item.get("images")
+        if isinstance(raw_images, list) and raw_images and item["role"] == "user":
+            clean_imgs = []
+            for img in raw_images[:3]:
+                if not isinstance(img, dict):
+                    continue
+                mime = str(img.get("mime") or "").strip().lower()
+                b64 = str(img.get("data") or "").strip()
+                if mime not in _ALLOWED_IMAGE_MIMES or not b64 or len(b64) > 1_600_000 or not _BASE64_RE.fullmatch(b64):
+                    raise ProviderError("첨부 이미지 형식 또는 크기를 확인해 주세요.")
+                clean_imgs.append({"mime": mime, "data": b64})
+            if clean_imgs:
+                entry["images"] = clean_imgs
+        result.append(entry)
     return result
 
 
-def _chat(provider: str, model: str, messages: list[dict[str, str]], reasoning_effort: str | None = None) -> dict:
+def _format_provider_messages(provider: str, messages: list[dict]) -> list[dict]:
+    if provider in ("openrouter", "openai", "meta"):
+        out = []
+        for item in messages:
+            imgs = item.get("images") or []
+            if imgs and item["role"] == "user":
+                parts: list[dict] = [{"type": "text", "text": item["content"] or " "}]
+                for img in imgs:
+                    parts.append({"type": "image_url", "image_url": {"url": f"data:{img['mime']};base64,{img['data']}"}})
+                out.append({"role": item["role"], "content": parts})
+            else:
+                out.append({"role": item["role"], "content": item["content"]})
+        return out
+    if provider == "anthropic":
+        out = []
+        for item in messages:
+            imgs = item.get("images") or []
+            if imgs and item["role"] == "user":
+                parts = [
+                    {"type": "image", "source": {"type": "base64", "media_type": img["mime"], "data": img["data"]}}
+                    for img in imgs
+                ]
+                parts.append({"type": "text", "text": item["content"] or " "})
+                out.append({"role": item["role"], "content": parts})
+            else:
+                out.append({"role": item["role"], "content": item["content"]})
+        return out
+    out = []
+    for item in messages:
+        parts = [{"text": item["content"] or " "}]
+        if item["role"] == "user":
+            for img in (item.get("images") or []):
+                parts.append({"inlineData": {"mimeType": img["mime"], "data": img["data"]}})
+        out.append({"role": "model" if item["role"] == "assistant" else "user", "parts": parts})
+    return out
+
+
+def _chat(provider: str, model: str, messages: list[dict], reasoning_effort: str | None = None) -> dict:
     if provider == "antigravity":
-        return _agy_chat(model, messages, reasoning_effort)
+        return _agy_chat(model, [{"role": m["role"], "content": m["content"]} for m in messages], reasoning_effort)
     key = _get_key(provider)
     if not model or len(model) > 300 or any(ord(char) < 32 for char in model):
         raise ProviderError("모델 ID를 확인해 주세요.")
 
     if provider in ("openrouter", "openai", "meta"):
-        payload = {"model": model, "messages": messages}
+        payload = {"model": model, "messages": _format_provider_messages(provider, messages)}
         if provider in ("openrouter", "openai", "meta") and reasoning_effort is not None:
             payload["reasoning_effort"] = reasoning_effort
         response = _request_json(
@@ -1796,7 +1851,7 @@ def _chat(provider: str, model: str, messages: list[dict[str, str]], reasoning_e
     if provider == "anthropic":
         response = _request_json(
             PROVIDERS[provider]["chat"], provider, key,
-            {"model": model, "max_tokens": 4096, "messages": messages},
+            {"model": model, "max_tokens": 4096, "messages": _format_provider_messages(provider, messages)},
         )
         answer = "".join(
             str(block.get("text", "")) for block in response.get("content", [])
@@ -1806,13 +1861,7 @@ def _chat(provider: str, model: str, messages: list[dict[str, str]], reasoning_e
         values = {"input": usage.get("input_tokens"), "output": usage.get("output_tokens")}
         return {"text": answer, "usage": {k: v for k, v in values.items() if v is not None}}
 
-    contents = [
-        {
-            "role": "model" if item["role"] == "assistant" else "user",
-            "parts": [{"text": item["content"]}],
-        }
-        for item in messages
-    ]
+    contents = _format_provider_messages("google", messages)
     url = PROVIDERS["google"]["chat"] + urllib.parse.quote(model, safe="/") + ":generateContent?"
     url += urllib.parse.urlencode({"key": key})
     response = _request_json(url, provider, key, {"contents": contents})
@@ -1871,33 +1920,30 @@ def _stream_error_message(value: object, key: str) -> str:
     return re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[키 숨김]", message)[:1200]
 
 
-def _chat_stream_events(provider: str, model: str, messages: list[dict[str, str]], reasoning_effort: str | None = None):
+def _chat_stream_events(provider: str, model: str, messages: list[dict], reasoning_effort: str | None = None):
     if provider == "antigravity":
         if not model or len(model) > 300 or any(ord(char) < 32 for char in model):
             raise ProviderError("모델 ID를 확인해 주세요.")
         if reasoning_effort is not None and reasoning_effort not in ("low", "medium", "high", "xhigh", "max"):
             raise ProviderError("추론 강도 설정을 확인해 주세요.")
-        return _agy_stream(model, messages, reasoning_effort)
+        return _agy_stream(model, [{"role": m["role"], "content": m["content"]} for m in messages], reasoning_effort)
     key = _get_key(provider)
     if not model or len(model) > 300 or any(ord(char) < 32 for char in model):
         raise ProviderError("모델 ID를 확인해 주세요.")
     if reasoning_effort is not None and reasoning_effort not in ("low", "medium", "high", "xhigh", "max"):
         raise ProviderError("추론 강도 설정을 확인해 주세요.")
     if provider in ("openrouter", "openai", "meta"):
-        payload = {"model": model, "messages": messages, "stream": True}
+        payload = {"model": model, "messages": _format_provider_messages(provider, messages), "stream": True}
         if reasoning_effort is not None:
             payload["reasoning_effort"] = reasoning_effort
         if provider in ("openrouter", "openai"):
             payload["stream_options"] = {"include_usage": True}
         url, extra_headers = PROVIDERS[provider]["chat"], None
     elif provider == "anthropic":
-        payload = {"model": model, "max_tokens": 4096, "messages": messages, "stream": True}
+        payload = {"model": model, "max_tokens": 4096, "messages": _format_provider_messages(provider, messages), "stream": True}
         url, extra_headers = PROVIDERS[provider]["chat"], {"anthropic-version": "2023-06-01"}
     else:
-        contents = [
-            {"role": "model" if item["role"] == "assistant" else "user", "parts": [{"text": item["content"]}]}
-            for item in messages
-        ]
+        contents = _format_provider_messages("google", messages)
         payload = {"contents": contents}
         url = PROVIDERS["google"]["chat"] + urllib.parse.quote(model, safe="/") + ":streamGenerateContent?"
         url += urllib.parse.urlencode({"key": key, "alt": "sse"})
