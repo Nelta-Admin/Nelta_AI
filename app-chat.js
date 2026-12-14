@@ -578,13 +578,22 @@
       else{add("circle",{cx:8,cy:8,r:5.8});add("path",{d:"M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"});}
       return svg;
     }
+    function isSafeHttpUrl(raw,httpsOnly=false){
+      if(typeof raw!=="string")return false;
+      const trimmed=raw.trim();
+      if(!trimmed||trimmed.length>2048||/[\u0000-\u0020\u007f]/.test(trimmed))return false;
+      try{
+        const u=new URL(trimmed);
+        return httpsOnly?(u.protocol==="https:"):(u.protocol==="https:"||u.protocol==="http:");
+      }catch(_){return false;}
+    }
     function appendSourcesBar(body,sources,beforeNode=null){
       if(!body||!Array.isArray(sources)||!sources.length||body.querySelector(".message-sources"))return;
       const bar=document.createElement("div");bar.className="message-sources";
       const lbl=document.createElement("span");lbl.className="message-sources-label";lbl.textContent="참고 출처";bar.append(lbl);
       sources.slice(0,6).forEach((src)=>{
-        if(!src||typeof src.url!=="string"||!(src.url.startsWith("https://")||src.url.startsWith("http://")))return;
-        const a=document.createElement("a");a.className="source-chip";a.href=src.url;a.target="_blank";a.rel="noopener noreferrer";a.title=src.title+" ("+src.url+")";
+        if(!src||!isSafeHttpUrl(src.url,false))return;
+        const a=document.createElement("a");a.className="source-chip";a.href=src.url.trim();a.target="_blank";a.rel="noopener noreferrer";a.title=(src.title||"")+" ("+src.url+")";
         const ic=createUiSvg(src.kind||"web","ui-ico");
         const txt=document.createElement("span");txt.textContent=src.title||src.url;
         a.append(ic,txt);bar.append(a);
@@ -592,13 +601,13 @@
       if(bar.children.length>1)body.insertBefore(bar,beforeNode);
     }
     function resolveSearchImageSrc(url){
-      if(typeof url!=='string'||!url.startsWith('https://'))return '';
+      if(!isSafeHttpUrl(url,true))return '';
       if(!CLOUD_MODE){try{if(new URL(url).hostname.toLowerCase()==='search.pstatic.net')return '/api/image-proxy?url='+encodeURIComponent(url);}catch(_){return url;}}
       return url;
     }
     function appendImagesBar(body,images,beforeNode=null){
       if(!body||!Array.isArray(images)||!images.length||body.querySelector('.message-images'))return;
-      const validImages=images.filter((item)=>item&&typeof item.url==='string'&&item.url.startsWith('https://')).slice(0,6);
+      const validImages=images.filter((item)=>item&&isSafeHttpUrl(item.url,true)).slice(0,6);
       if(!validImages.length)return;
       const bar=document.createElement('div');bar.className='message-images';
       validImages.forEach((item)=>{
@@ -641,7 +650,11 @@
       const source=String(text??""),linkPattern=/https?:\/\/[^\s<>"']+/g;let cursor=0,match;
       while((match=linkPattern.exec(source))){
         if(match.index>cursor)parent.append(document.createTextNode(source.slice(cursor,match.index)));
-        const link=document.createElement("a");link.className="message-link";link.href=match[0];link.target="_blank";link.rel="noopener noreferrer";link.textContent=match[0];parent.append(link);
+        if(isSafeHttpUrl(match[0],false)){
+          const link=document.createElement("a");link.className="message-link";link.href=match[0];link.target="_blank";link.rel="noopener noreferrer";link.textContent=match[0];parent.append(link);
+        }else{
+          parent.append(document.createTextNode(match[0]));
+        }
         cursor=linkPattern.lastIndex;
       }
       if(cursor<source.length)parent.append(document.createTextNode(source.slice(cursor)));
@@ -1836,16 +1849,40 @@
       const blob=new Blob([contents],{type:"application/json"}),url=URL.createObjectURL(blob),anchor=document.createElement("a");
       anchor.href=url;anchor.download="orbit-ai-studio-conversations-"+new Date().toISOString().slice(0,10)+".json";anchor.click();URL.revokeObjectURL(url);showToast("대화 기록을 내보냈어요.");
     }
+    function sanitizeImportedConversation(item){
+      if(!item||typeof item!=="object"||Array.isArray(item))return null;
+      const id=typeof item.id==="string"?item.id.trim():"";
+      if(!id||id.length>80||id==="__proto__"||id==="constructor"||id==="prototype")return null;
+      const cleanMsgs=Array.isArray(item.messages)?item.messages.filter((m)=>m&&typeof m==="object"&&(m.role==="user"||m.role==="assistant")&&typeof m.content==="string").slice(-200).map((m)=>({role:m.role,content:m.content.slice(0,200000)})):[];
+      const cleanEntries=Array.isArray(item.entries)?item.entries.filter((e)=>e&&typeof e==="object"&&(e.role==="user"||e.role==="assistant")&&typeof e.text==="string").slice(-200).map((e)=>{
+        const out={role:e.role,text:e.text.slice(0,200000),displayName:typeof e.displayName==="string"?e.displayName.slice(0,200):"",avatarLabel:typeof e.avatarLabel==="string"?e.avatarLabel.slice(0,20):""};
+        if(e.usage&&typeof e.usage==="object"&&!Array.isArray(e.usage))out.usage={input:Number(e.usage.input)||0,output:Number(e.usage.output)||0,total:Number(e.usage.total)||0};
+        if(Array.isArray(e.sources))out.sources=e.sources.filter((s)=>s&&isSafeHttpUrl(s.url,false)).slice(0,6).map((s)=>({title:String(s.title||"").slice(0,200),url:String(s.url).trim(),kind:typeof s.kind==="string"?s.kind.slice(0,20):"web"}));
+        if(Array.isArray(e.images))out.images=e.images.filter((im)=>im&&isSafeHttpUrl(im.url,true)).slice(0,6).map((im)=>({url:String(im.url).trim(),title:typeof im.title==="string"?im.title.slice(0,200):"",source_url:isSafeHttpUrl(im.source_url,false)?String(im.source_url).trim():""}));
+        return out;
+      }):[];
+      return {
+        id,
+        title:typeof item.title==="string"?item.title.slice(0,120):"대화",
+        createdAt:typeof item.createdAt==="string"?item.createdAt.slice(0,40):new Date().toISOString(),
+        updatedAt:typeof item.updatedAt==="string"?item.updatedAt.slice(0,40):new Date().toISOString(),
+        messages:cleanMsgs,
+        entries:cleanEntries,
+        config:(item.config&&typeof item.config==="object"&&!Array.isArray(item.config))?{provider:String(item.config.provider||"").slice(0,40),model:String(item.config.model||"").slice(0,200),reasoning_effort:String(item.config.reasoning_effort||"auto").slice(0,20)}:undefined,
+      };
+    }
     async function importConversations(file){
       if(!file)return;
       if(busy){showToast("응답이 끝난 뒤 가져오기를 실행해 주세요.");$("importFile").value="";return;}
+      if(Number(file.size)>12*1024*1024){showToast("대화 파일이 너무 큽니다(최대 12MB).");$("importFile").value="";return;}
       try{
-        const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed.conversations;
+        const parsed=JSON.parse(await file.text()),incoming=Array.isArray(parsed)?parsed:parsed?.conversations;
         if(!Array.isArray(incoming))throw new Error("대화 파일 형식이 올바르지 않습니다.");
         const merged=new Map(conversations.map((item)=>[item.id,item]));
         let appliedCount=0;
-        incoming.forEach((item)=>{
-          if(!item||typeof item.id!=="string")return;
+        incoming.forEach((rawItem)=>{
+          const item=sanitizeImportedConversation(rawItem);
+          if(!item)return;
           const existing=merged.get(item.id);
           if(!existing||timestampValue(item.updatedAt||item.createdAt)>=timestampValue(existing.updatedAt||existing.createdAt)){
             merged.set(item.id,item);appliedCount++;
@@ -1885,12 +1922,26 @@
       const body=document.createElement("div");body.className="message-body";
       const typing=document.createElement("div");typing.className="typing";
       const text=document.createElement("span");text.textContent=label;
-      const dots=document.createElement("span");dots.className="typing-dots";dots.innerHTML="<i></i><i></i><i></i>";
+      const dots=document.createElement("span");dots.className="typing-dots";
+      dots.append(document.createElement("i"),document.createElement("i"),document.createElement("i"));
       typing.append(text,dots);body.append(typing);
       wrap.append(avatar,body);messageList.append(wrap);if(follow)scrollConversationToBottom();
     }
-    const SEND_ICON_SVG='<svg viewBox="0 0 24 24" fill="none"><path d="M12 19V5m0 0 6 6m-6-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const STOP_ICON_SVG='<svg viewBox="0 0 24 24" fill="none"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor"/></svg>';
+    function buildSendButtonIcon(stopping){
+      const NS="http://www.w3.org/2000/svg";
+      const svg=document.createElementNS(NS,"svg");
+      svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("aria-hidden","true");
+      if(stopping){
+        const rect=document.createElementNS(NS,"rect");
+        rect.setAttribute("x","6.5");rect.setAttribute("y","6.5");rect.setAttribute("width","11");rect.setAttribute("height","11");rect.setAttribute("rx","2.2");rect.setAttribute("fill","currentColor");
+        svg.append(rect);
+      }else{
+        const path=document.createElementNS(NS,"path");
+        path.setAttribute("d","M12 19V5m0 0 6 6m-6-6-6 6");path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","2");path.setAttribute("stroke-linecap","round");path.setAttribute("stroke-linejoin","round");
+        svg.append(path);
+      }
+      return svg;
+    }
     function setChatBusy(active){
       busy=Boolean(active);
       const sendBtn=$("send"),geminiBtn=$("geminiHandoff");
@@ -1898,7 +1949,7 @@
       if(sendBtn){
         sendBtn.disabled=false;
         sendBtn.classList.toggle("stopping",busy);
-        sendBtn.innerHTML=busy?STOP_ICON_SVG:SEND_ICON_SVG;
+        sendBtn.replaceChildren(buildSendButtonIcon(busy));
         sendBtn.setAttribute("aria-label",busy?"응답 중지":"메시지 보내기");
         sendBtn.title=busy?"응답 중지":"보내기";
       }

@@ -2012,7 +2012,7 @@ def _iter_chat_stream(provider: str, key: str, url: str, payload: dict, extra_he
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "OrbitAIStudio"
+    server_version = "Nelta"
     sys_version = ""
 
     def log_message(self, _format: str, *args: object) -> None:
@@ -2021,13 +2021,17 @@ class Handler(BaseHTTPRequestHandler):
     def _security_headers(self, cache_control: str = "no-store") -> None:
         self.send_header("Cache-Control", cache_control)
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()")
         self.send_header(
             "Content-Security-Policy",
             "default-src 'self'; connect-src 'self'; img-src 'self' data: https:; "
             "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
             "font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; "
-            "script-src 'self' 'unsafe-inline'; "
+            "script-src 'self'; object-src 'none'; "
             "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         )
         self.send_header("Access-Control-Allow-Origin", "http://127.0.0.1:" + str(self.server.server_port))
