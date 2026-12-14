@@ -2,6 +2,20 @@
 
 **Nelta**는 로컬 PC(`127.0.0.1`)에서는 코드 분석·Diff 미리보기·안전 패치 워크벤치로 동작하고, 선택형 AWS Lambda/DynamoDB 배포 시 모바일 PWA에서 여러 AI 제공사와 웹 검색을 한곳에서 통합 사용하는 프라이빗 BYOK(Bring Your Own Key) AI 워크스페이스입니다.
 
+> Zero external JS CDN · Python Standard Library Only · Custom `Nelta Sans` Font · `Ctrl+K` Command Palette · 0KB Procedural Web Audio Alerts
+
+---
+
+## 스크린샷 미리보기
+
+| Dark + `Ctrl+K` 커맨드 팔레트 | Light Precision Cockpit |
+| :---: | :---: |
+| ![Dark Precision Cockpit + Ctrl+K](docs/screenshots/cockpit-dark-palette.png) | ![Light Precision Cockpit](docs/screenshots/cockpit-light.png) |
+
+| Winter (`Nelta Crystal Fold`) | Mobile PWA (`390px`) |
+| :---: | :---: |
+| ![Winter Crystal Fold](docs/screenshots/cockpit-winter-crystal.png) | <img src="docs/screenshots/mobile-pwa-390.png" alt="Mobile PWA 390px" width="240"> |
+
 ---
 
 ## 주요 기능
