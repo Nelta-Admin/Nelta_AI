@@ -1252,7 +1252,7 @@
       try{
         if(!CLOUD_MODE&&!skipCloudSync){try{const cloud=await api("/api/cloud/sync",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(cloud.connected)setCloudState("동기화됨 · "+new Date(cloud.last_sync_at||Date.now()).toLocaleString());}catch(error){setCloudState("클라우드 동기화 오류 · "+error.message);}}
         const [statusData,settingsData,conversationData,syncState]=await Promise.all([api("/api/status"),api("/api/settings"),api("/api/conversations"),CLOUD_MODE?api("/api/sync-state"):Promise.resolve(null)]);
-        configured=statusData.configured||[];settings=defaultSettings;applySettings(settingsData.settings||defaultSettings);
+        configured=statusData.configured||[];window.__neltaDevModeEnabled=statusData.dev_mode_enabled!==false;settings=defaultSettings;applySettings(settingsData.settings||defaultSettings);
         if(syncState)cloudSyncRevision=Number(syncState.revision)||0;
         settingsUpdatedAt=settingsData.updated_at||settingsUpdatedAt;conversations=Array.isArray(conversationData.conversations)?conversationData.conversations:[];knownConversationIds=new Set(conversations.map((item)=>item.id));renderHistoryList();refreshStatus();
         if(CLOUD_MODE)setCloudState("AWS 연결됨 · "+(settingsUpdatedAt?new Date(settingsUpdatedAt).toLocaleString():"대화 자동 저장 중"));

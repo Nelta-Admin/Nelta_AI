@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=nelta20">
+  <link rel="stylesheet" href="/styles.css?v=nelta21">
 </head>
 <body>
   <canvas id="neltaSnowCanvas" aria-hidden="true"></canvas>
@@ -156,7 +156,16 @@
   </dialog>
   <dialog id="devLockDialog">
     <div class="dialog-head"><div><h2>개발 모드 잠금</h2><p>암호를 확인한 뒤 프로젝트 파일 접근과 변경 기능을 엽니다.</p></div><button class="close-button" id="closeDevLock" aria-label="닫기">×</button></div>
-    <div class="dialog-content"><label class="field-label" for="devLockPassword">개발 모드 암호</label><input id="devLockPassword" type="password" autocomplete="current-password" inputmode="numeric" placeholder="암호 입력"><div class="settings-actions" style="margin-top:12px"><button class="button primary" id="devUnlockButton">잠금 해제</button></div></div>
+    <div class="dialog-content">
+      <div id="devLockFormWrap"><label class="field-label" for="devLockPassword">개발 모드 암호</label><input id="devLockPassword" type="password" autocomplete="current-password" inputmode="numeric" placeholder="암호 입력"><div class="settings-actions" style="margin-top:12px"><button class="button primary" id="devUnlockButton">잠금 해제</button></div></div>
+      <div id="devLockDisabledNotice" class="dev-lock-disabled-notice" hidden>
+        <p id="devLockDisabledDesc">보안상 일반 실행에서는 개발 모드(로컬 파일 수정·배포)가 꺼져 있습니다. Windows에서는 <code>run-dev.bat</code>을 실행하거나 아래 명령으로 다시 시작해 주세요.</p>
+        <div class="dev-lock-cmd-row">
+          <code class="dev-lock-cmd" id="devLockCmdText">python server.py --dev-mode</code>
+          <button class="button primary" id="devLockCopyCmd" type="button">명령어 복사</button>
+        </div>
+      </div>
+    </div>
   </dialog>
   <dialog id="developerDialog">
     <!-- 48px Slim Precision Header Toolbar -->
@@ -1079,8 +1088,8 @@
       <span id="cmdPaletteBrand">Nelta Cockpit</span>
     </div>
   </dialog>
-  <script src="/i18n.js?v=nelta20"></script>
-  <script src="/app-chat.js?v=nelta20"></script>
-  <script src="/app-dev.js?v=nelta20"></script>
+  <script src="/i18n.js?v=nelta21"></script>
+  <script src="/app-chat.js?v=nelta21"></script>
+  <script src="/app-dev.js?v=nelta21"></script>
 </body>
 </html>

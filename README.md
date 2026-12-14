@@ -64,6 +64,7 @@ python server.py
 - `127.0.0.1` 임시 포트에 바인딩되며 `/api/dev/*` API는 비활성화(`403`) 상태로 안전하게 실행됩니다.
 
 ### 2) 개발 모드 옵트인 실행
+- **Windows 원클릭 실행:** `run-dev.bat` 더블클릭 (또는 설치 후 시작 메뉴의 **`Nelta (Dev Mode)`**)
 ```bash
 # 선택: 원하는 개발 모드 암호 지정 (미지정 시 세션용 1회성 암호를 터미널에 출력)
 set ORBIT_DEV_PASSWORD=your-strong-passphrase

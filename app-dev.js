@@ -446,6 +446,10 @@
     }
     async function openDeveloper(){
       if(CLOUD_MODE)return;
+      const devDisabled=window.__neltaDevModeEnabled===false;
+      if($("devLockFormWrap"))$("devLockFormWrap").hidden=devDisabled;
+      if($("devLockDisabledNotice"))$("devLockDisabledNotice").hidden=!devDisabled;
+      if(devDisabled){openDialogSmooth($("devLockDialog"));return;}
       if(!devSessionToken){$("devLockPassword").value="";openDialogSmooth($("devLockDialog"));$("devLockPassword").focus();return;}
       await showDeveloperWorkspace();
     }
@@ -1775,7 +1779,7 @@
     $("importGeminiAnswer").addEventListener("click",handleGeminiImportOnly);$("reviewGeminiAnswer").addEventListener("click",handleGeminiPrimaryAction);$("reviseDevWithGemini").addEventListener("click",reviseDevPlanWithGemini);
     $("openDeveloper").addEventListener("click",openDeveloper);$("closeDeveloper").addEventListener("click",()=>closeDialogSmooth($("developerDialog")));
     $("devChooseWorkspace").addEventListener("click",chooseDevWorkspace);$("devQuickChooseWorkspace")?.addEventListener("click",chooseDevWorkspace);$("devUseWorkspace").addEventListener("click",setDevWorkspace);$("devWorkspacePath").addEventListener("keydown",(event)=>{if(event.key==="Enter"){event.preventDefault();setDevWorkspace();}});
-    $("devUnlockButton").addEventListener("click",unlockDeveloperMode);$("closeDevLock").addEventListener("click",()=>{$("devLockPassword").value="";closeDialogSmooth($("devLockDialog"));});
+    $("devUnlockButton").addEventListener("click",unlockDeveloperMode);$("devLockCopyCmd")?.addEventListener("click",()=>{const d=I18N[uiLang]||I18N.ko;copyText("python server.py --dev-mode",d.devLockCopied||"실행 명령어를 복사했어요.");});$("closeDevLock").addEventListener("click",()=>{$("devLockPassword").value="";closeDialogSmooth($("devLockDialog"));});
     $("devLockPassword").addEventListener("keydown",(event)=>{if(event.key==="Enter"){event.preventDefault();unlockDeveloperMode();}});
     $("devRefreshFiles").addEventListener("click",()=>refreshDevWorkspace());
     $("devModeReview").addEventListener("click",()=>setDevWorkflowMode("review",{pinManual:true}));

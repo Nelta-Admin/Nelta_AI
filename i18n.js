@@ -82,7 +82,7 @@
         keysTitle:"API 키 관리",keysSub:"필요한 제공사의 키를 이 기기에 등록하세요.",saveKey:"이 제공사에 저장",keyHelp:"키 발급 페이지 ↗",
         cloudTitle:"내 클라우드에 연결",cloudSub:"개인 동기화 암호를 입력하면 이 기기의 대화와 설정을 불러옵니다.",
         rememberCloud:"이 기기에 연결 암호 저장",unlockCloud:"연결하고 시작",
-        devLockTitle:"개발 모드 잠금",devLockSub:"암호를 확인한 뒤 프로젝트 파일 접근과 변경 기능을 엽니다.",devUnlock:"잠금 해제",
+        devLockTitle:"개발 모드 잠금",devLockSub:"암호를 확인한 뒤 프로젝트 파일 접근과 변경 기능을 엽니다.",devUnlock:"잠금 해제",devLockDisabledDesc:"보안상 일반 실행에서는 개발 모드(로컬 파일 수정·배포)가 꺼져 있습니다. Windows에서는 run-dev.bat을 실행하거나 아래 명령으로 다시 시작해 주세요.",devLockCopyCmd:"명령어 복사",devLockCopied:"실행 명령어를 복사했어요.",
         devTitle:"개발 모드",devSub:"0토큰 자동 판단 · Diff 확인 후 안전 적용·배포",
         devTaskMainLabel:"무엇을 고치거나 점검할까요?",devQuickChoose:"작업 프로젝트 폴더 변경",devQuickChooseEmpty:"폴더 선택",devQuickInstallPc:"PC 반영",devQuickDeployMobile:"AWS 배포",
         devCopyExternalPrompt:"외부 AI 프롬프트 복사",devCopyPreparing:"프롬프트 준비 중…",devRecFilesLabel:"추천 파일",devPickFilesMore:"파일 직접 고르기",devResetAutopilot:"자동 초기화",
@@ -199,7 +199,7 @@
         keysTitle:"API Key Manager",keysSub:"Register API keys for the providers you want to use.",saveKey:"Save Key",keyHelp:"Get API key ↗",
         cloudTitle:"Connect to Cloud",cloudSub:"Enter your personal sync secret to load synced chats and settings.",
         rememberCloud:"Remember sync secret on this device",unlockCloud:"Connect & Start",
-        devLockTitle:"Developer Mode Lock",devLockSub:"Enter your passphrase to access project files and code edits.",devUnlock:"Unlock",
+        devLockTitle:"Developer Mode Lock",devLockSub:"Enter your passphrase to access project files and code edits.",devUnlock:"Unlock",devLockDisabledDesc:"For security, Developer Mode (local file edits & deploy) is disabled by default. On Windows run run-dev.bat, or restart with the command below.",devLockCopyCmd:"Copy Command",devLockCopied:"Launch command copied.",
         devTitle:"Developer Mode",devSub:"0-token Autopilot · Preview Diff before applying or deploying",
         devTaskMainLabel:"What would you like to fix or audit?",devQuickChoose:"Change project folder",devQuickChooseEmpty:"Select Folder",devQuickInstallPc:"Update PC",devQuickDeployMobile:"Deploy AWS",
         devCopyExternalPrompt:"Copy External AI Prompt",devCopyPreparing:"Preparing prompt…",devRecFilesLabel:"Suggested Files",devPickFilesMore:"Pick Files Manually",devResetAutopilot:"Reset Auto",
@@ -316,7 +316,7 @@
         keysTitle:"APIキー管理",keysSub:"利用するプロバイダーのキーを登録してください。",saveKey:"このプロバイダーに保存",keyHelp:"キー発行ページ ↗",
         cloudTitle:"クラウドに接続",cloudSub:"個人同期パスフレーズを入力すると会話と設定を読み込みます。",
         rememberCloud:"この端末にパスフレーズを保存",unlockCloud:"接続して開始",
-        devLockTitle:"開発モードロック",devLockSub:"パスフレーズを確認後、プロジェクトファイル編集を開きます。",devUnlock:"ロック解除",
+        devLockTitle:"開発モードロック",devLockSub:"パスフレーズを確認後、プロジェクトファイル編集を開きます。",devUnlock:"ロック解除",devLockDisabledDesc:"セキュリティ保護のため、通常起動では開発モード（ローカル編集・デプロイ）は無効です。Windowsでは run-dev.bat を実行するか、以下のコマンドで再起動してください。",devLockCopyCmd:"コマンドをコピー",devLockCopied:"起動コマンドをコピーしました。",
         devTitle:"開発モード",devSub:"0トークン自動判定 · Diff確認後に安全適用・デプロイ",
         devTaskMainLabel:"何を修正または診断しますか？",devQuickChoose:"プロジェクトフォルダ変更",devQuickChooseEmpty:"フォルダ選択",devQuickInstallPc:"PC反映",devQuickDeployMobile:"AWSデプロイ",
         devCopyExternalPrompt:"外部AI用プロンプトをコピー",devCopyPreparing:"プロンプト準備中…",devRecFilesLabel:"おすすめファイル",devPickFilesMore:"手動でファイル選択",devResetAutopilot:"自動判定に戻す",
@@ -457,7 +457,7 @@
       setText("saveKey",d.saveKey);setText("keyHelp",d.keyHelp);
       setText("#cloudAccessDialog .dialog-head h2",d.cloudTitle);setText("#cloudAccessDialog .dialog-head p",d.cloudSub);
       setText('label[for="rememberCloudToken"]',d.rememberCloud);setText("unlockCloud",d.unlockCloud);
-      setText("#devLockDialog .dialog-head h2",d.devLockTitle);setText("#devLockDialog .dialog-head p",d.devLockSub);setText("devUnlockButton",d.devUnlock);
+      setText("#devLockDialog .dialog-head h2",d.devLockTitle);setText("#devLockDialog .dialog-head p",d.devLockSub);setText("devUnlockButton",d.devUnlock);setText("devLockDisabledDesc",d.devLockDisabledDesc);setText("devLockCopyCmd",d.devLockCopyCmd);
       setText("#developerDialog .dialog-head h2",d.devTitle);setText("#developerDialog .dialog-head p",d.devSub);
       setText("devTaskMainLabel",d.devTaskMainLabel);
       if($("devQuickChooseWorkspace")&&d.devQuickChoose)$("devQuickChooseWorkspace").title=d.devQuickChoose;

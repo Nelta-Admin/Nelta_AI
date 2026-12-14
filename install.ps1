@@ -7,7 +7,7 @@ $desktopDir = [Environment]::GetFolderPath('DesktopDirectory')
 $programsDir = [Environment]::GetFolderPath('Programs')
 $startMenuDir = if ($programsDir) { Join-Path $programsDir 'ORBIT AI Studio' } else { '' }
 
-foreach ($requiredFile in @('run.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
+foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
   if (-not (Test-Path -LiteralPath (Join-Path $sourceDir $requiredFile))) {
     throw "Required install file was not found in the source folder: $requiredFile"
   }
@@ -25,7 +25,7 @@ if ([IO.Path]::GetFullPath($sourceDir).TrimEnd('\') -ne [IO.Path]::GetFullPath($
   Get-ChildItem -LiteralPath $installDir -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.pyc' } | Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
-foreach ($requiredFile in @('run.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
+foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
   if (-not (Test-Path -LiteralPath (Join-Path $installDir $requiredFile))) {
     throw "$requiredFile was not copied to the install folder."
   }
@@ -57,6 +57,15 @@ foreach ($shortcutPath in ($shortcutDirs | ForEach-Object { Join-Path $_ 'Nelta.
   $shortcut.Description = 'Nelta - Multi-AI Workspace'
   if (Test-Path -LiteralPath $iconPath) { $shortcut.IconLocation = "$iconPath,0" }
   $shortcut.Save()
+}
+
+if ($startMenuDir) {
+  $devShortcut = $shell.CreateShortcut((Join-Path $startMenuDir 'Nelta (Dev Mode).lnk'))
+  $devShortcut.TargetPath = Join-Path $installDir 'run-dev.bat'
+  $devShortcut.WorkingDirectory = $installDir
+  $devShortcut.Description = 'Nelta - Developer Mode (--dev-mode)'
+  if (Test-Path -LiteralPath $iconPath) { $devShortcut.IconLocation = "$iconPath,0" }
+  $devShortcut.Save()
 }
 
 Write-Output "Installed to: $installDir"

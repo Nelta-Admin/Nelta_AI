@@ -2105,3 +2105,13 @@
       #cmdPaletteDialog{margin:10px auto auto;width:calc(100vw - 16px)!important}
       #cmdPaletteDialog .cmd-list{max-height:62dvh}
     }
+    .dev-lock-disabled-notice{display:flex;flex-direction:column;gap:12px}
+    .dev-lock-disabled-notice p{margin:0;font-size:13px;line-height:1.58;color:var(--muted)}
+    .dev-lock-cmd-row{
+      display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+      padding:9px 11px;border-radius:10px;border:1px solid var(--nelta-ti-border-strong);background:var(--nelta-ti-elev);
+    }
+    .dev-lock-cmd{
+      font-family:"JetBrains Mono",Consolas,ui-monospace,monospace;font-size:12px;font-weight:600;
+      color:var(--ink);word-break:break-all;
+    }
