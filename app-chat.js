@@ -499,6 +499,14 @@
         speakBtn.append(speakLbl);
         speakBtn.addEventListener("click",()=>{if(window.NeltaVoice)window.NeltaVoice.toggleSpeak(()=>entry.text,speakBtn);});
         tools.append(speakBtn);
+        if(typeof navigator.share==="function"){
+          const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="share-msg-btn";
+          shareBtn.append(createUiSvg("share","ui-ico"));
+          const shareLbl=document.createElement("span");shareLbl.className="ui-btn-label";shareLbl.textContent=(I18N[uiLang]?.shareMsg)||"공유";
+          shareBtn.append(shareLbl);
+          shareBtn.addEventListener("click",()=>{if(window.NeltaShare)window.NeltaShare.shareReply(entry.text);});
+          tools.append(shareBtn);
+        }
         if(entry.action){
           const activate=document.createElement("button");activate.className="activate-second-ai";activate.textContent=entry.action.reviewed?"최종 답변 다시 시도":"두 번째 AI 활성화";
           activate.title="두 번째 AI가 초안을 검토하고 주 AI가 최종 답변을 작성합니다.";
@@ -564,6 +572,7 @@
       else if(kind==="chat"){add("path",{d:"M3 4.2A1.4 1.4 0 0 1 4.4 2.8h7.2A1.4 1.4 0 0 1 13 4.2v5.4a1.4 1.4 0 0 1-1.4 1.4H6.4L3.2 13.2V4.2Z"});}
       else if(kind==="mic"){add("rect",{x:5.6,y:2,width:4.8,height:7.4,rx:2.4});add("path",{d:"M3.4 7.6a4.6 4.6 0 0 0 9.2 0M8 12.2V14M5.8 14h4.4"});}
       else if(kind==="camera"){add("path",{d:"M2.2 5.2A1.4 1.4 0 0 1 3.6 3.8h1.8l1-1.3h3.2l1 1.3h1.8a1.4 1.4 0 0 1 1.4 1.4v6.6a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4Z"});add("circle",{cx:8,cy:8.4,r:2.3});}
+      else if(kind==="share"){add("circle",{cx:12,cy:3.6,r:1.8});add("circle",{cx:4,cy:8,r:1.8});add("circle",{cx:12,cy:12.4,r:1.8});add("path",{d:"M5.6 7.1 10.4 4.5M5.6 8.9l4.8 2.6"});}
       else if(kind==="volume"){add("path",{d:"M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3Z"});add("path",{d:"M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 4a5.5 5.5 0 0 1 0 8"});}
       else if(kind==="stop"){add("rect",{x:4,y:4,width:8,height:8,rx:1.5,fill:"currentColor"});}
       else{add("circle",{cx:8,cy:8,r:5.8});add("path",{d:"M2.4 8h11.2M8 2.2c1.8 1.7 2.6 3.7 2.6 5.8S9.8 12.1 8 13.8C6.2 12.1 5.4 10.1 5.4 8S6.2 3.9 8 2.2Z"});}
@@ -3043,12 +3052,60 @@
       return {init,openPicker,addFiles,removeAt,clear,getPendingSnapshot,getPendingCount:()=>pending.length,syncBtn,compressFile};
     })();
     window.NeltaVision=NeltaVision;
+    /* ===== Nelta Web Share & PWA Share Target ===== */
+    const NeltaShare=(()=>{
+      async function shareReply(rawText){
+        const text=String(rawText||"").trim().slice(0,12000);
+        if(!text)return false;
+        const d=I18N[uiLang]||I18N.ko;
+        if(typeof navigator.share==="function"){
+          try{
+            await navigator.share({title:"Nelta",text});
+            showToast(d.shareDone||"답변을 공유했어요.");
+            return true;
+          }catch(err){
+            if(err&&err.name==="AbortError")return false;
+          }
+        }
+        await copyText(text,d.shareDone||"답변을 클립보드에 복사했어요.");
+        return true;
+      }
+
+      function consumeIncomingShareParams(){
+        try{
+          const params=new URLSearchParams(window.location.search||"");
+          const sTitle=String(params.get("share_title")||"").trim().slice(0,300);
+          const sText=String(params.get("share_text")||"").trim().slice(0,4000);
+          const sUrl=String(params.get("share_url")||"").trim().slice(0,1200);
+          if(!sTitle&&!sText&&!sUrl)return false;
+          const parts=[];
+          if(sTitle)parts.push(sTitle);
+          if(sText&&sText!==sTitle)parts.push(sText);
+          if(sUrl&&!parts.some((p)=>p.includes(sUrl)))parts.push(sUrl);
+          const combined=parts.join("\n").trim();
+          const promptEl=$("prompt");
+          if(promptEl&&combined){
+            promptEl.value=promptEl.value.trim()?(promptEl.value.trim()+"\n\n"+combined):combined;
+            promptEl.dispatchEvent(new Event("input",{bubbles:true}));
+            const d=I18N[uiLang]||I18N.ko;
+            showToast(d.shareIncomingToast||"공유받은 내용을 입력창에 불러왔어요.");
+          }
+          if(window.history&&typeof window.history.replaceState==="function"){
+            window.history.replaceState(null,"",window.location.pathname+(window.location.hash||""));
+          }
+          return true;
+        }catch(_){return false;}
+      }
+
+      return {shareReply,consumeIncomingShareParams};
+    })();
+    window.NeltaShare=NeltaShare;
     async function initializeConnectivity(){
       if(CLOUD_MODE){
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;

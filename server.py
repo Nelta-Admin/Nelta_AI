@@ -2443,6 +2443,11 @@ class Handler(BaseHTTPRequestHandler):
                     {"src": "/orbit-splash-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "any"},
                     {"src": "/orbit-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
                 ],
+                "share_target": {
+                    "action": "/",
+                    "method": "GET",
+                    "params": {"title": "share_title", "text": "share_text", "url": "share_url"},
+                },
             }
             body = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
             self.send_response(200)

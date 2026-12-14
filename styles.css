@@ -1952,7 +1952,7 @@
     }
     @keyframes neltaVoicePulse{0%,100%{box-shadow:0 0 0 2px rgba(255,90,54,.22)}50%{box-shadow:0 0 0 5px rgba(255,90,54,.36)}}
     .message-tools{align-items:center;flex-wrap:wrap}
-    .message-tools button.speak-msg-btn{display:inline-flex;align-items:center;gap:4px}
+    .message-tools button.speak-msg-btn,.message-tools button.share-msg-btn{display:inline-flex;align-items:center;gap:4px}
     .message-tools button.speak-msg-btn.is-speaking{color:var(--nelta-accent)!important;font-weight:700}
     .followup-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
     .followup-chip{

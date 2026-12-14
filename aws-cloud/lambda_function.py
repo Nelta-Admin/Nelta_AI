@@ -880,7 +880,7 @@ def _assets(path):
         except OSError:
             return _response(200, {"version": "v29", "deployed_at": ""}, "application/json; charset=utf-8", "no-store")
     if path == "/manifest.webmanifest":
-        manifest = {"id": "/", "name": "Nelta", "short_name": "Nelta", "description": "Multi-AI workspace synced across devices", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "background_color": "#090b10", "theme_color": "#090b10", "icons": [{"src": "/orbit-splash-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "/orbit-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+        manifest = {"id": "/", "name": "Nelta", "short_name": "Nelta", "description": "Multi-AI workspace synced across devices", "start_url": "/", "scope": "/", "display": "standalone", "orientation": "portrait", "background_color": "#090b10", "theme_color": "#090b10", "icons": [{"src": "/orbit-splash-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "any"}, {"src": "/orbit-512.png?v=nelta8", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}], "share_target": {"action": "/", "method": "GET", "params": {"title": "share_title", "text": "share_text", "url": "share_url"}}}
         return _response(200, manifest, "application/manifest+json; charset=utf-8", "public, max-age=0, must-revalidate")
     asset = allowed.get(path)
     if not asset:
