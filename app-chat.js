@@ -1902,6 +1902,10 @@
         sendBtn.setAttribute("aria-label",busy?"응답 중지":"메시지 보내기");
         sendBtn.title=busy?"응답 중지":"보내기";
       }
+      if(window.NeltaMobileUx){
+        if(busy)window.NeltaMobileUx.acquireWakeLock();
+        else window.NeltaMobileUx.releaseWakeLock();
+      }
       if(!busy)chatAbortController=null;
     }
     function requestChat(config,history,onChunk,signal){
@@ -3100,12 +3104,86 @@
       return {shareReply,consumeIncomingShareParams};
     })();
     window.NeltaShare=NeltaShare;
+    /* ===== Nelta Mobile UX (Edge-Swipe Drawer + Streaming Screen Wake Lock) ===== */
+    const NeltaMobileUx=(()=>{
+      let initialized=false,swipe=null,wakeLockSentinel=null,wakeLockWanted=false;
+
+      function isMobileViewport(){
+        return window.innerWidth<=760||(typeof window.matchMedia==="function"&&window.matchMedia("(max-width:760px)").matches);
+      }
+
+      async function acquireWakeLock(){
+        wakeLockWanted=true;
+        if(document.hidden||wakeLockSentinel)return Boolean(wakeLockSentinel);
+        if(!navigator.wakeLock||typeof navigator.wakeLock.request!=="function")return false;
+        try{
+          const sentinel=await navigator.wakeLock.request("screen");
+          if(!wakeLockWanted){try{await sentinel.release();}catch(_){}return false;}
+          wakeLockSentinel=sentinel;
+          sentinel.addEventListener?.("release",()=>{if(wakeLockSentinel===sentinel)wakeLockSentinel=null;});
+          return true;
+        }catch(_){return false;}
+      }
+
+      async function releaseWakeLock(){
+        wakeLockWanted=false;
+        if(!wakeLockSentinel)return;
+        const s=wakeLockSentinel;wakeLockSentinel=null;
+        try{await s.release();}catch(_){}
+      }
+
+      function onTouchStart(event){
+        swipe=null;
+        if(!isMobileViewport())return;
+        if(document.querySelector("dialog[open]"))return;
+        const touches=event.touches;
+        if(!touches||touches.length!==1)return;
+        const panel=$("sidePanel");if(!panel)return;
+        const wasOpen=panel.classList.contains("menu-open");
+        const t=touches[0];
+        if(!wasOpen){
+          if(t.clientX>28)return;
+          if(event.target?.closest?.("input,textarea,select"))return;
+        }
+        swipe={startX:t.clientX,startY:t.clientY,startedAt:Date.now(),wasOpen};
+      }
+
+      function onTouchEnd(event){
+        if(!swipe)return;
+        const s=swipe;swipe=null;
+        if(!isMobileViewport()||document.querySelector("dialog[open]"))return;
+        const t=event.changedTouches&&event.changedTouches[0];
+        if(!t)return;
+        const dx=t.clientX-s.startX,dy=t.clientY-s.startY,dt=Date.now()-s.startedAt;
+        if(dt>700||Math.abs(dy)>=48||Math.abs(dx)<=Math.abs(dy)*1.4)return;
+        if(!s.wasOpen&&s.startX<=28&&dx>=56){
+          setSideMenu(true);
+          if(window.NeltaNotify?.playHaptic)window.NeltaNotify.playHaptic("send");
+        }else if(s.wasOpen&&dx<=-56){
+          setSideMenu(false);
+        }
+      }
+
+      function init(){
+        if(initialized)return;initialized=true;
+        document.addEventListener("touchstart",onTouchStart,{passive:true});
+        document.addEventListener("touchend",onTouchEnd,{passive:true});
+        document.addEventListener("touchcancel",()=>{swipe=null;},{passive:true});
+        document.addEventListener("visibilitychange",()=>{
+          if(!document.hidden&&wakeLockWanted&&!wakeLockSentinel)acquireWakeLock();
+        });
+        window.addEventListener("pagehide",()=>{releaseWakeLock();});
+      }
+
+      return {init,acquireWakeLock,releaseWakeLock,hasWakeLock:()=>Boolean(wakeLockSentinel)};
+    })();
+    window.NeltaMobileUx=NeltaMobileUx;
     async function initializeConnectivity(){
       if(CLOUD_MODE){
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();NeltaMobileUx.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;
