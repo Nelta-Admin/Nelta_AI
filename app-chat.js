@@ -505,8 +505,33 @@
           activate.addEventListener("click",()=>activateSecondAI(messages.slice(0,entry.action.historyLength),entry.action.primaryConfig,activate,entry.action));tools.append(activate);
         }
         body.append(tools);
+        if(entry.text&&!/^요청(?:을 보내지 못했습니다| 실패)/.test(entry.text))appendFollowupBar(body);
       }
       wrap.append(avatar,body);messageList.append(wrap);if(follow)scrollConversationToBottom();return wrap;
+    }
+    function appendFollowupBar(body){
+      if(!body)return;
+      messageList.querySelectorAll(".followup-actions").forEach((old)=>old.remove());
+      const d=I18N[uiLang]||I18N.ko;
+      const bar=document.createElement("div");bar.className="followup-actions";bar.setAttribute("role","group");bar.setAttribute("aria-label",d.followupAria||"빠른 후속 요청");
+      const specs=[
+        {key:"summarize",icon:"bolt",label:d.followupSummarize||"3줄 요약",promptKey:"followupPromptSummarize",fallback:"방금 답변의 핵심만 3줄로 깔끔하게 요약해 줘."},
+        {key:"simplify",icon:"sparkles",label:d.followupSimplify||"쉽게 설명",promptKey:"followupPromptSimplify",fallback:"방금 답변을 전문 용어 없이 누구나 이해할 수 있게 쉽게 다시 설명해 줘."},
+        {key:"translate",icon:"web",label:d.followupTranslate||"영어 번역",promptKey:"followupPromptTranslate",fallback:"방금 답변을 자연스러운 영어로 번역해 줘."},
+      ];
+      specs.forEach((sp)=>{
+        const btn=document.createElement("button");btn.type="button";btn.className="followup-chip";btn.dataset.followup=sp.key;
+        btn.append(createUiSvg(sp.icon,"ui-ico"));
+        const lbl=document.createElement("span");lbl.className="ui-btn-label";lbl.textContent=sp.label;
+        btn.append(lbl);
+        btn.addEventListener("click",()=>{
+          if(busy)return;
+          const cur=I18N[uiLang]||I18N.ko;
+          sendMessage(cur[sp.promptKey]||sp.fallback);
+        });
+        bar.append(btn);
+      });
+      body.append(bar);
     }
     function isNearConversationBottom(){return conversation.scrollHeight-conversation.scrollTop-conversation.clientHeight<120;}
     function scrollConversationToBottom(){const reduced=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;requestAnimationFrame(()=>conversation.scrollTo({top:conversation.scrollHeight,behavior:reduced?"auto":"smooth"}));}
@@ -601,7 +626,7 @@
       document.body.append(overlay);
       closeButton.focus();
     }
-    function finalizeStreamAssistant(view,usage,actionData,sources=null,images=null){if(!view?.element)return;view.entry.usage=usage||null;if(actionData)view.entry.action=actionData;if(Array.isArray(sources)&&sources.length)view.entry.sources=sources;if(Array.isArray(images)&&images.length)view.entry.images=images;const body=view.element.querySelector('.message-body'),tools=view.element.querySelector('.message-tools'),line=usageText(view.entry.usage);if(Array.isArray(view.entry.images)&&view.entry.images.length)appendImagesBar(body,view.entry.images,body.querySelector('.usage')||tools||null);if(view.entry.sources?.length)appendSourcesBar(body,view.entry.sources,body.querySelector('.usage')||tools||null);if(line&&!body.querySelector(".usage")){const detail=document.createElement("div");detail.className="usage";detail.textContent=line;body.insertBefore(detail,tools||null);}if(actionData&&tools){const activate=document.createElement("button");activate.className="activate-second-ai";activate.textContent=actionData.reviewed?"최종 답변 다시 시도":"두 번째 AI 활성화";activate.title="두 번째 AI가 초안을 검토하고 주 AI가 최종 답변을 작성합니다.";activate.addEventListener("click",()=>activateSecondAI(messages.slice(0,actionData.historyLength),actionData.primaryConfig,activate,actionData));tools.append(activate);}visibleEntries.push(view.entry);scheduleConversationSave();}
+    function finalizeStreamAssistant(view,usage,actionData,sources=null,images=null){if(!view?.element)return;view.entry.usage=usage||null;if(actionData)view.entry.action=actionData;if(Array.isArray(sources)&&sources.length)view.entry.sources=sources;if(Array.isArray(images)&&images.length)view.entry.images=images;const body=view.element.querySelector('.message-body'),tools=view.element.querySelector('.message-tools'),line=usageText(view.entry.usage);if(Array.isArray(view.entry.images)&&view.entry.images.length)appendImagesBar(body,view.entry.images,body.querySelector('.usage')||tools||null);if(view.entry.sources?.length)appendSourcesBar(body,view.entry.sources,body.querySelector('.usage')||tools||null);if(line&&!body.querySelector(".usage")){const detail=document.createElement("div");detail.className="usage";detail.textContent=line;body.insertBefore(detail,tools||null);}if(actionData&&tools){const activate=document.createElement("button");activate.className="activate-second-ai";activate.textContent=actionData.reviewed?"최종 답변 다시 시도":"두 번째 AI 활성화";activate.title="두 번째 AI가 초안을 검토하고 주 AI가 최종 답변을 작성합니다.";activate.addEventListener("click",()=>activateSecondAI(messages.slice(0,actionData.historyLength),actionData.primaryConfig,activate,actionData));tools.append(activate);}if(view.entry.text&&!/^요청(?:을 보내지 못했습니다| 실패)/.test(view.entry.text))appendFollowupBar(body);visibleEntries.push(view.entry);scheduleConversationSave();}
     function appendInlineTextWithLinks(parent,text){
       const source=String(text??""),linkPattern=/https?:\/\/[^\s<>"']+/g;let cursor=0,match;
       while((match=linkPattern.exec(source))){

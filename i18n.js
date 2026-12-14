@@ -15,6 +15,7 @@
         cmdThemeDark:"다크 테마",cmdThemeLight:"라이트 테마",cmdThemeWinter:"겨울 (Nelta Crystal Fold)",
         cmdToastDark:"다크 테마를 적용했어요.",cmdToastLight:"라이트 테마를 적용했어요.",cmdToastWinter:"겨울 테마 (Nelta Crystal Fold)를 적용했어요.",cmdToastModel:"모델 전환: ",
         cmdVoiceInput:"음성으로 질문하기",voiceInputTitle:"음성으로 질문하기 (마이크)",voiceListening:"듣고 있어요… (눌러서 중지)",voiceUnsupported:"이 브라우저는 음성 입력을 지원하지 않습니다.",voiceNoPerm:"마이크 권한이 차단되어 있습니다. 브라우저 설정에서 허용해 주세요.",voiceNoSpeech:"음성이 감지되지 않았습니다. 다시 눌러 말씀해 주세요.",voiceSpeak:"읽어주기",voiceStopSpeak:"읽기 중지",voiceTtsUnsupported:"이 브라우저는 음성 읽기를 지원하지 않습니다.",
+        followupAria:"빠른 후속 요청",followupSummarize:"3줄 요약",followupSimplify:"쉽게 설명",followupTranslate:"영어 번역",followupPromptSummarize:"방금 답변의 핵심만 3줄로 깔끔하게 요약해 줘.",followupPromptSimplify:"방금 답변을 전문 용어 없이 누구나 이해할 수 있게 쉽게 다시 설명해 줘.",followupPromptTranslate:"방금 답변을 자연스러운 영어로 번역해 줘.",
         historyTitle:"대화 기록",newChat:"＋ 새 대화",historySearch:"대화 제목 검색",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"모델 구성",provider:"제공사",modelId:"모델 ID",
         modelPlaceholder:"모델 목록 불러오기",modelHelp:"모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.",
@@ -129,6 +130,7 @@
         cmdThemeDark:"Dark Theme",cmdThemeLight:"Light Theme",cmdThemeWinter:"Winter (Nelta Crystal Fold)",
         cmdToastDark:"Switched to Dark theme.",cmdToastLight:"Switched to Light theme.",cmdToastWinter:"Switched to Winter (Nelta Crystal Fold).",cmdToastModel:"Model switched: ",
         cmdVoiceInput:"Voice Input (Microphone)",voiceInputTitle:"Ask by voice (Microphone)",voiceListening:"Listening… (Tap to stop)",voiceUnsupported:"Voice input is not supported in this browser.",voiceNoPerm:"Microphone permission is blocked. Allow it in browser settings.",voiceNoSpeech:"No speech detected. Tap again to speak.",voiceSpeak:"Read aloud",voiceStopSpeak:"Stop reading",voiceTtsUnsupported:"Text-to-speech is not supported in this browser.",
+        followupAria:"Quick follow-up actions",followupSummarize:"3-Line Summary",followupSimplify:"Explain Simply",followupTranslate:"Translate to Korean",followupPromptSummarize:"Summarize your previous answer in 3 concise bullet points.",followupPromptSimplify:"Explain your previous answer in simple, plain language without jargon.",followupPromptTranslate:"Translate your previous answer into natural Korean.",
         historyTitle:"Conversations",newChat:"＋ New Chat",historySearch:"Search conversations",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"Model Setup",provider:"Provider",modelId:"Model ID",
         modelPlaceholder:"Load model list",modelHelp:"Type a model ID directly or click ↻ to load available models.",
@@ -243,6 +245,7 @@
         cmdThemeDark:"ダークテーマ",cmdThemeLight:"ライトテーマ",cmdThemeWinter:"冬テーマ (Nelta Crystal Fold)",
         cmdToastDark:"ダークテーマに切り替えました。",cmdToastLight:"ライトテーマに切り替えました。",cmdToastWinter:"冬テーマ (Nelta Crystal Fold) を適用しました。",cmdToastModel:"モデル切替: ",
         cmdVoiceInput:"音声で質問する",voiceInputTitle:"音声で質問する (マイク)",voiceListening:"聞き取り中… (タップで停止)",voiceUnsupported:"このブラウザは音声入力に対応していません。",voiceNoPerm:"マイク権限がブロックされています。ブラウザ設定で許可してください。",voiceNoSpeech:"音声が検出されませんでした。もう一度お試しください。",voiceSpeak:"読み上げ",voiceStopSpeak:"停止",voiceTtsUnsupported:"このブラウザは音声読み上げに対応していません。",
+        followupAria:"クイック追加リクエスト",followupSummarize:"3行要約",followupSimplify:"やさしく解説",followupTranslate:"英語に翻訳",followupPromptSummarize:"直前の回答の要点を3行で簡潔にまとめてください。",followupPromptSimplify:"直前の回答を専門用語なしでわかりやすく言い換えてください。",followupPromptTranslate:"直前の回答を自然な英語に翻訳してください。",
         historyTitle:"会話履歴",newChat:"＋ 新しい会話",historySearch:"会話タイトルを検索",
         modelWorkspace:"MODEL WORKSPACE",sideTitle:"モデル設定",provider:"プロバイダー",modelId:"モデルID",
         modelPlaceholder:"モデル一覧を読み込む",modelHelp:"モデルIDを直接入力するか、↻で利用可能なモデルを取得してください。",
@@ -382,6 +385,11 @@
       document.querySelectorAll(".speak-msg-btn").forEach((b)=>{
         const lbl=b.querySelector(".ui-btn-label");
         if(lbl)lbl.textContent=b.classList.contains("is-speaking")?(d.voiceStopSpeak||"읽기 중지"):(d.voiceSpeak||"읽어주기");
+      });
+      const followupMap={summarize:d.followupSummarize,simplify:d.followupSimplify,translate:d.followupTranslate};
+      document.querySelectorAll(".followup-chip").forEach((c)=>{
+        const t=followupMap[c.dataset.followup];if(!t)return;
+        const lbl=c.querySelector(".ui-btn-label");if(lbl)lbl.textContent=t;
       });
       setText('label[for="provider"]',d.provider);setPh("model",d.modelPlaceholder);
       setText('label[for="reasoningEffort"]',d.reasoning);setSelectOptionLabels("reasoningEffort",d.reasoningOpts);
