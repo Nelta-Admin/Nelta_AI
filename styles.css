@@ -1648,27 +1648,36 @@
     #settingsDialog .settings-confirm-actions{display:flex;align-items:center;gap:6px;flex:none}
     #settingsDialog .settings-confirm-timer{font-size:11px;color:var(--set-muted);min-width:20px;text-align:right}
 
-    /* Mobile PWA (<760px, 390px target): Top Horizontal Snap Chip Bar + 1-Column */
+    /* Mobile PWA (<760px, 390px target): Full-Height Sheet + 5-Column Equal Tab Grid (No Horizontal Scroll Strip) */
     @media(max-width:759px){
-      #settingsDialog[open]{width:calc(100vw - 16px)!important;max-width:calc(100vw - 16px)!important;height:min(88dvh,740px);max-height:88dvh;border-radius:14px}
-      #settingsDialog .settings-cockpit-head{padding:8px 11px}
+      #settingsDialog[open]{
+        width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+        margin:0!important;border-radius:0!important;border:0!important;
+        padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+      }
+      #settingsDialog .settings-cockpit-head{padding:10px 14px}
+      #settingsDialog .settings-cockpit-head::before{display:none}
       #settingsDialog .settings-head-sep{display:none}
       #settingsDialog .settings-status-pill{max-width:145px;font-size:10.5px}
       #settingsDialog .settings-shell{display:flex;flex-direction:column}
       #settingsDialog .settings-nav{
-        flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
-        gap:6px;padding:7px 10px;border-right:0;border-bottom:1px solid var(--set-border);
-        scrollbar-width:none;flex:none;
+        display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;
+        padding:6px 8px;border-right:0;border-bottom:1px solid var(--set-border);
+        overflow:hidden;flex:none;
       }
-      #settingsDialog .settings-nav::-webkit-scrollbar{display:none}
       #settingsDialog .settings-tab{
-        width:auto;min-height:44px;padding:0 12px;flex:0 0 auto;scroll-snap-align:start;
-        border-radius:999px;border-color:var(--set-border);background:var(--set-bg);justify-content:center;
+        width:100%;min-width:0;min-height:46px;padding:6px 2px;
+        flex-direction:column;align-items:center;justify-content:center;gap:3px;
+        border-radius:10px;border-color:transparent;background:transparent;
+        font-size:10.5px;font-weight:650;line-height:1.15;text-align:center;
+      }
+      #settingsDialog .settings-tab.is-active{
+        background:var(--set-accent-soft);border-color:var(--set-accent-border);color:var(--set-ink);
       }
       #settingsDialog .settings-tab.is-active::before{display:none}
       #settingsDialog .set-tab-pc{display:none}
-      #settingsDialog .set-tab-mob{display:inline}
-      #settingsDialog .settings-content{padding:11px 11px 16px}
+      #settingsDialog .set-tab-mob{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #settingsDialog .settings-content{padding:12px 12px 28px}
       #settingsDialog .settings-grid-2,#settingsDialog .billing-grid,#settingsDialog .search-usage-grid,#settingsDialog .settings-notify-row1{grid-template-columns:1fr}
       #settingsDialog .settings-preview-btn{width:100%}
       #settingsDialog .settings-toggle-chip{flex:1 1 auto;justify-content:flex-start}
