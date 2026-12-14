@@ -19,7 +19,7 @@
         shareMsg:"공유",shareDone:"답변을 공유했어요.",shareIncomingToast:"공유받은 내용을 입력창에 불러왔어요.",
         followupAria:"빠른 후속 요청",followupSummarize:"3줄 요약",followupSimplify:"쉽게 설명",followupTranslate:"영어 번역",followupPromptSummarize:"방금 답변의 핵심만 3줄로 깔끔하게 요약해 줘.",followupPromptSimplify:"방금 답변을 전문 용어 없이 누구나 이해할 수 있게 쉽게 다시 설명해 줘.",followupPromptTranslate:"방금 답변을 자연스러운 영어로 번역해 줘.",
         historyTitle:"대화 기록",newChat:"＋ 새 대화",historySearch:"대화 제목 검색",
-        modelWorkspace:"MODEL WORKSPACE",sideTitle:"모델 구성",provider:"제공사",modelId:"모델 ID",
+        modelWorkspace:"MODEL WORKSPACE",sideTitle:"모델 구성",sideModelDetailsLabel:"모델 상세 설정",closeMenuAria:"메뉴 닫기",provider:"제공사",modelId:"모델 ID",
         modelPlaceholder:"모델 목록 불러오기",modelHelp:"모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.",
         reasoning:"추론 강도",reasoningOpts:["자동 · 가성비","low · 낮음","medium · 보통","high · 높음","xhigh · 매우 높음","max · 최대"],
         reasoningHelp:"자동은 추가 API 호출 없이 요청 난도를 보고 강도를 조절합니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.",
@@ -136,7 +136,7 @@
         shareMsg:"Share",shareDone:"Shared reply.",shareIncomingToast:"Loaded shared content into prompt.",
         followupAria:"Quick follow-up actions",followupSummarize:"3-Line Summary",followupSimplify:"Explain Simply",followupTranslate:"Translate to Korean",followupPromptSummarize:"Summarize your previous answer in 3 concise bullet points.",followupPromptSimplify:"Explain your previous answer in simple, plain language without jargon.",followupPromptTranslate:"Translate your previous answer into natural Korean.",
         historyTitle:"Conversations",newChat:"＋ New Chat",historySearch:"Search conversations",
-        modelWorkspace:"MODEL WORKSPACE",sideTitle:"Model Setup",provider:"Provider",modelId:"Model ID",
+        modelWorkspace:"MODEL WORKSPACE",sideTitle:"Model Setup",sideModelDetailsLabel:"Model Details",closeMenuAria:"Close menu",provider:"Provider",modelId:"Model ID",
         modelPlaceholder:"Load model list",modelHelp:"Type a model ID directly or click ↻ to load available models.",
         reasoning:"Reasoning Effort",reasoningOpts:["Auto · Balanced","low · Low","medium · Medium","high · High","xhigh · Very High","max · Max"],
         reasoningHelp:"Auto adjusts effort locally by prompt complexity without extra API calls. Support varies by OpenRouter model.",
@@ -253,7 +253,7 @@
         shareMsg:"共有",shareDone:"回答を共有しました。",shareIncomingToast:"共有された内容を入力欄に読み込みました。",
         followupAria:"クイック追加リクエスト",followupSummarize:"3行要約",followupSimplify:"やさしく解説",followupTranslate:"英語に翻訳",followupPromptSummarize:"直前の回答の要点を3行で簡潔にまとめてください。",followupPromptSimplify:"直前の回答を専門用語なしでわかりやすく言い換えてください。",followupPromptTranslate:"直前の回答を自然な英語に翻訳してください。",
         historyTitle:"会話履歴",newChat:"＋ 新しい会話",historySearch:"会話タイトルを検索",
-        modelWorkspace:"MODEL WORKSPACE",sideTitle:"モデル設定",provider:"プロバイダー",modelId:"モデルID",
+        modelWorkspace:"MODEL WORKSPACE",sideTitle:"モデル設定",sideModelDetailsLabel:"モデル詳細設定",closeMenuAria:"メニューを閉じる",provider:"プロバイダー",modelId:"モデルID",
         modelPlaceholder:"モデル一覧を読み込む",modelHelp:"モデルIDを直接入力するか、↻で利用可能なモデルを取得してください。",
         reasoning:"推論強度",reasoningOpts:["自動 · コスパ重視","low · 低","medium · 中","high · 高","xhigh · 超高","max · 最大"],
         reasoningHelp:"自動は追加API呼び出しなしで難易度に応じて強度を調整します。",
@@ -372,7 +372,7 @@
       setBtnText("quickLang",d.langCode);
       if($("languageSelect")&&$("languageSelect").value!==code){$("languageSelect").value=code;const ui=customSelectUis.find((x)=>x.select===$("languageSelect"));if(ui?.syncLabels)ui.syncLabels();}
       setText(".history-head strong",d.historyTitle);setText("newChat",d.newChat);setPh("historySearch",d.historySearch);
-      setText(".eyebrow",d.modelWorkspace);setText(".side-title",d.sideTitle);
+      setText(".eyebrow",d.modelWorkspace);setText(".side-title",d.sideTitle);setText("sideModelSummaryLabel",d.sideModelDetailsLabel);if($("closeSideDrawer")&&d.closeMenuAria)$("closeSideDrawer").setAttribute("aria-label",d.closeMenuAria);
       const presetMap={quick:d.presetQuick,balanced:d.presetBalanced,deep:d.presetDeep};
       document.querySelectorAll("#chatPresets .preset-chip").forEach((chip)=>{
         const t=presetMap[chip.dataset.chatPreset];if(!t)return;

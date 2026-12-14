@@ -813,7 +813,7 @@
       };
       return (map[uiLang]||map.ko)[value]||(map[uiLang]||map.ko).auto;
     }
-    function updateChatConfigSubtitle(){const provider=providers[providerSelect.value]?.name||"AI",model=modelInput.value.trim()||"모델 미지정",effort=reasoningDisplay($("reasoningEffort").value);$("chatSubtitle").textContent=provider+" · "+model+" · 추론 "+effort;}
+    function updateChatConfigSubtitle(){const provider=providers[providerSelect.value]?.name||"AI",model=modelInput.value.trim()||"모델 미지정",effort=reasoningDisplay($("reasoningEffort").value);$("chatSubtitle").textContent=provider+" · "+model+" · 추론 "+effort;const shortModel=model.includes("/")?model.split("/").pop():model;if($("sideModelSummaryVal"))$("sideModelSummaryVal").textContent=shortModel||provider;}
     function isMobileInputLayout(){return Boolean(window.matchMedia?.("(max-width:760px)").matches||(navigator.maxTouchPoints>0&&Math.min(window.innerWidth,window.innerHeight)<=760));}
     function updateComposerHint(){
       const hint=$("composerHint");if(!hint)return;
@@ -848,13 +848,29 @@
     function persistConfigChange(){if(hydrating)return;if(currentConversationId){scheduleConversationSave();renderHistoryList();}else{settings={...settings,...currentUiConfig()};scheduleSettingsSave();}}
     let sideMenuHistoryPushed=false;
     function setSideMenu(open,options={}){
-      const panel=$("sidePanel"),toggle=$("menuToggle");if(!panel||!toggle)return;
+      const panel=$("sidePanel"),toggle=$("menuToggle"),backdrop=$("sideBackdrop");if(!panel||!toggle)return;
       const next=Boolean(open),wasOpen=panel.classList.contains("menu-open");
+      const isMob=window.matchMedia("(max-width:759px)").matches;
       panel.classList.toggle("menu-open",next);toggle.setAttribute("aria-expanded",next?"true":"false");
-      if(next&&!wasOpen&&window.matchMedia("(max-width:760px)").matches&&!sideMenuHistoryPushed){try{history.pushState({orbitMenu:true},"");sideMenuHistoryPushed=true;}catch(_){}}
+      if(backdrop)backdrop.hidden=!(next&&isMob);
+      if(next&&!wasOpen&&isMob&&!sideMenuHistoryPushed){try{history.pushState({orbitMenu:true},"");sideMenuHistoryPushed=true;}catch(_){}}
       if(!next&&sideMenuHistoryPushed&&!options.fromPopstate){sideMenuHistoryPushed=false;try{history.back();}catch(_){}}
       if(!next&&options.fromPopstate)sideMenuHistoryPushed=false;
     }
+    function syncSideModelDetailsMode(){
+      const det=$("sideModelDetails");if(!det)return;
+      const isPc=window.innerWidth>=760;
+      if(isPc)det.open=true;
+      else if(!det.dataset.userToggled)det.open=false;
+    }
+    $("closeSideDrawer")?.addEventListener("click",()=>setSideMenu(false));
+    $("sideBackdrop")?.addEventListener("click",()=>setSideMenu(false));
+    $("sideModelSummary")?.addEventListener("click",()=>{const det=$("sideModelDetails");if(det&&window.innerWidth<760)det.dataset.userToggled="1";});
+    window.addEventListener("resize",()=>{
+      syncSideModelDetailsMode();
+      const backdrop=$("sideBackdrop");
+      if(backdrop&&window.innerWidth>=760)backdrop.hidden=true;
+    });
     document.addEventListener("pointerdown",(event)=>{
       const panel=$("sidePanel");if(!panel||!panel.classList.contains("menu-open"))return;
       if(event.target.closest("#sidePanel,#menuToggle,.select-menu"))return;
@@ -3234,7 +3250,7 @@
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();NeltaMobileUx.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();syncSideModelDetailsMode();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();NeltaMobileUx.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;

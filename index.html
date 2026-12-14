@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=nelta26">
+  <link rel="stylesheet" href="/styles.css?v=nelta27">
 </head>
 <body>
   <canvas id="neltaSnowCanvas" aria-hidden="true"></canvas>
@@ -29,6 +29,7 @@
     </header>
     <div class="layout">
       <aside id="sidePanel" aria-label="대화 기록과 모델 설정">
+        <div class="drawer-mob-head" id="drawerMobHead"><span class="drawer-mob-title">Nelta</span><button class="close-button" id="closeSideDrawer" type="button" aria-label="메뉴 닫기">×</button></div>
         <div class="history-panel"><div class="history-head"><strong>대화 기록</strong><button class="button new-chat-button" id="newChat">＋ 새 대화</button></div><input class="history-search" id="historySearch" type="text" placeholder="대화 제목 검색"><div class="history-list" id="historyList"><div class="history-empty">저장된 대화가 없습니다.</div></div></div>
         <div class="side-divider"></div>
         <div class="eyebrow">MODEL WORKSPACE</div><h2 class="side-title">모델 구성</h2>
@@ -51,73 +52,82 @@
             <button class="preset-chip" type="button" data-chat-preset="deep" title="엠버 1.1(muse-ember-1.1) 우선 · high 강도 (깊은 분석)"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.2" cy="7.2" r="4.4"/><path d="m10.5 10.5 3 3"/></svg><span class="chip-label">깊은 분석</span></button>
           </div>
         </div>
-        <label class="field-label" for="provider">제공사</label>
-        <select id="provider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta">Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
-        <label class="field-label" for="model">모델 ID <span id="modelCount" style="font-weight:500;color:#89968f"></span></label>
-        <div class="model-row"><input id="model" type="text" list="modelOptions" placeholder="모델 목록 불러오기"><datalist id="modelOptions"></datalist><button class="button" id="loadModels" title="모델 목록 새로고침" aria-label="모델 목록 새로고침">↻</button></div>
-        <p class="model-help">모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.</p>
-        <div id="reasoningField" hidden>
-          <div class="help-label-row">
-            <label class="field-label" for="reasoningEffort">추론 강도</label>
-            <button class="mini-help-btn" id="reasoningHelpBtn" type="button" aria-expanded="false" aria-controls="reasoningHelpCard" title="추론 강도 차이 보기">?</button>
+        <details class="side-model-details" id="sideModelDetails" open>
+          <summary class="side-model-summary" id="sideModelSummary">
+            <span class="side-model-summary-left"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.4" y="4.4" width="7.2" height="7.2" rx="1.2"/><path d="M6.5 2.4v2M9.5 2.4v2M6.5 11.6v2M9.5 11.6v2M2.4 6.5h2M2.4 9.5h2M11.6 6.5h2M11.6 9.5h2"/></svg><span id="sideModelSummaryLabel">모델 상세 설정</span></span>
+            <span class="side-model-summary-val" id="sideModelSummaryVal">OpenRouter</span>
+          </summary>
+          <div class="side-model-body">
+            <label class="field-label" for="provider">제공사</label>
+            <select id="provider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta">Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
+            <label class="field-label" for="model">모델 ID <span id="modelCount" style="font-weight:500;color:#89968f"></span></label>
+            <div class="model-row"><input id="model" type="text" list="modelOptions" placeholder="모델 목록 불러오기"><datalist id="modelOptions"></datalist><button class="button" id="loadModels" title="모델 목록 새로고침" aria-label="모델 목록 새로고침">↻</button></div>
+            <p class="model-help">모델 ID를 직접 입력하거나 ↻를 눌러 사용 가능한 모델을 불러오세요.</p>
+            <div id="reasoningField" hidden>
+              <div class="help-label-row">
+                <label class="field-label" for="reasoningEffort">추론 강도</label>
+                <button class="mini-help-btn" id="reasoningHelpBtn" type="button" aria-expanded="false" aria-controls="reasoningHelpCard" title="추론 강도 차이 보기">?</button>
+              </div>
+              <div class="inline-help-card" id="reasoningHelpCard" hidden>
+                <div class="inline-help-head"><strong id="reasoningHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">추론 강도는 어떻게 고르나요?</span></strong><button class="dev-mode-help-close" id="reasoningHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+                <ul>
+                  <li><b>auto (기본 추천)</b> — 질문 난이도에 맞춰 자동으로 강도를 조절합니다(추가 호출 없음).</li>
+                  <li><b>low / medium</b> — 빠르고 토큰·할당량을 아낍니다. <code>엠버</code> 워커는 <code>medium</code>이 가성비가 가장 좋습니다.</li>
+                  <li><b>high</b> — 복잡한 버그 분석이나 코드 설계처럼 깊이 생각해야 할 때 적합합니다.</li>
+                  <li><b>xhigh / max</b> — 토큰을 많이 쓰며, 일부 모델(엠버 등)은 막히면 무한 사고에 빠질 수 있어 꼭 필요할 때만 추천합니다.</li>
+                </ul>
+              </div>
+              <select id="reasoningEffort">
+                <option value="auto" selected>자동 · 가성비</option>
+                <option value="low">low · 낮음</option>
+                <option value="medium">medium · 보통</option>
+                <option value="high">high · 높음</option>
+                <option value="xhigh">xhigh · 매우 높음</option>
+                <option value="max">max · 최대</option>
+              </select>
+              <p class="model-help">자동은 추가 API 호출 없이 요청 난도를 보고 강도를 조절합니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
+            </div>
+            <div class="side-divider"></div>
+            <div class="side-help-row">
+              <button class="button key-button" id="toggleComparison"><span>두 번째 AI 설정</span><span aria-hidden="true">＋</span></button>
+              <button class="mini-help-btn" id="compareHelpBtn" type="button" aria-expanded="false" aria-controls="compareHelpCard" title="두 번째 AI 역할 보기">?</button>
+            </div>
+            <div class="inline-help-card" id="compareHelpCard" hidden>
+              <div class="inline-help-head"><strong id="compareHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">두 번째 AI는 언제 쓰나요?</span></strong><button class="dev-mode-help-close" id="compareHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
+              <ul>
+                <li><b>일반 채팅</b> — 답변 아래 ‘두 번째 AI 활성화’를 누를 때만 교차 검토용으로 실행됩니다(안 누르면 추가 비용·할당량 0).</li>
+                <li><b>개발 모드 · 심층 검토</b> — 주 AI와 서로 의견을 따져보는 레드팀(비판적 검토) 역할을 맡습니다.</li>
+                <li><b>개발 모드 · 자동 루프</b> — 워커가 같은 에러로 2번 막힐 때 대신 푸는 <b>구원투수</b> 겸 마지막 <b>최종 검사관</b>(<code>네온</code> 추천)입니다.</li>
+              </ul>
+            </div>
+            <div class="compare-panel" id="comparePanel" hidden>
+              <p class="model-help" style="margin-top:0">기본 대화는 주 AI 한 개로 진행합니다. 필요할 때 답변 아래 버튼으로 두 번째 AI 검토를 요청하세요.</p>
+              <label class="field-label" for="compareProvider" style="margin-top:12px">두 번째 AI 제공사</label>
+              <select id="compareProvider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta" selected>Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
+              <label class="field-label" for="compareModel">두 번째 AI 모델 ID <span id="compareModelCount" style="font-weight:500;color:#89968f"></span></label>
+              <div class="model-row"><input id="compareModel" type="text" list="compareModelOptions" value="muse-ember-1.1" placeholder="모델 ID 입력 또는 목록 불러오기"><datalist id="compareModelOptions"></datalist><button class="button" id="loadCompareModels" title="두 번째 AI 모델 목록 새로고침" aria-label="두 번째 AI 모델 목록 새로고침">↻</button></div>
+              <div id="compareReasoningField" hidden>
+                <label class="field-label" for="compareReasoningEffort">두 번째 AI 추론 강도</label>
+                <select id="compareReasoningEffort"><option value="auto" selected>자동 · 가성비</option><option value="low">low · 낮음</option><option value="medium">medium · 보통</option><option value="high">high · 높음</option><option value="xhigh">xhigh · 매우 높음</option><option value="max">max · 최대</option></select>
+                <p class="model-help">OpenRouter, OpenAI, Meta의 지원 모델에 적용됩니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
+              </div>
+              <div class="compare-status" id="compareStatus">Meta Model API 키가 필요합니다.</div>
+              <button class="button" id="openCompareKeys" style="width:100%">두 번째 AI API 키 설정</button>
+              <p class="model-help">답변 아래의 <strong>두 번째 AI 활성화</strong>를 누르면 A 초안 → B 검토 → A 최종 답변 순으로 진행합니다. 추가로 최대 두 번 호출됩니다.</p>
+            </div>
+            <div class="auto-routing-toggles">
+              <label class="auto-route-row"><input id="autoRouteModelToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span id="autoRouteModelLabel">난이도별 자동 모델 배분</span></label>
+              <label class="auto-route-row"><input id="autoFailoverToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 5.5A4.8 4.8 0 0 0 4.4 4.2M3.5 10.5a4.8 4.8 0 0 0 8.1 1.3"/><path d="M12.8 2.8v2.8H10M3.2 13.2v-2.8H6"/></svg><span id="autoFailoverLabel">한도 초과 시 자동 이어쓰기</span></label>
+              <p class="model-help" id="autoRouteHelp">쉬운 질문은 경량 모델로, 코딩·분석은 상급 모델로 자동 배분하고 한도 도달 시 두 번째 AI(또는 경량 모델)로 이어서 답합니다.</p>
+            </div>
+            <div class="provider-status" id="providerStatus"><span class="dot"></span><span>API 키를 설정해 주세요</span></div>
           </div>
-          <div class="inline-help-card" id="reasoningHelpCard" hidden>
-            <div class="inline-help-head"><strong id="reasoningHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">추론 강도는 어떻게 고르나요?</span></strong><button class="dev-mode-help-close" id="reasoningHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
-            <ul>
-              <li><b>auto (기본 추천)</b> — 질문 난이도에 맞춰 자동으로 강도를 조절합니다(추가 호출 없음).</li>
-              <li><b>low / medium</b> — 빠르고 토큰·할당량을 아낍니다. <code>엠버</code> 워커는 <code>medium</code>이 가성비가 가장 좋습니다.</li>
-              <li><b>high</b> — 복잡한 버그 분석이나 코드 설계처럼 깊이 생각해야 할 때 적합합니다.</li>
-              <li><b>xhigh / max</b> — 토큰을 많이 쓰며, 일부 모델(엠버 등)은 막히면 무한 사고에 빠질 수 있어 꼭 필요할 때만 추천합니다.</li>
-            </ul>
-          </div>
-          <select id="reasoningEffort">
-            <option value="auto" selected>자동 · 가성비</option>
-            <option value="low">low · 낮음</option>
-            <option value="medium">medium · 보통</option>
-            <option value="high">high · 높음</option>
-            <option value="xhigh">xhigh · 매우 높음</option>
-            <option value="max">max · 최대</option>
-          </select>
-          <p class="model-help">자동은 추가 API 호출 없이 요청 난도를 보고 강도를 조절합니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
-        </div>
-        <div class="side-divider"></div>
-        <div class="side-help-row">
-          <button class="button key-button" id="toggleComparison"><span>두 번째 AI 설정</span><span aria-hidden="true">＋</span></button>
-          <button class="mini-help-btn" id="compareHelpBtn" type="button" aria-expanded="false" aria-controls="compareHelpCard" title="두 번째 AI 역할 보기">?</button>
-        </div>
-        <div class="inline-help-card" id="compareHelpCard" hidden>
-          <div class="inline-help-head"><strong id="compareHelpTitle"><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.8"/><path d="M8 7.2v3.6M8 5h.01"/></svg><span class="ui-btn-label">두 번째 AI는 언제 쓰나요?</span></strong><button class="dev-mode-help-close" id="compareHelpClose" type="button" aria-label="도움말 닫기">×</button></div>
-          <ul>
-            <li><b>일반 채팅</b> — 답변 아래 ‘두 번째 AI 활성화’를 누를 때만 교차 검토용으로 실행됩니다(안 누르면 추가 비용·할당량 0).</li>
-            <li><b>개발 모드 · 심층 검토</b> — 주 AI와 서로 의견을 따져보는 레드팀(비판적 검토) 역할을 맡습니다.</li>
-            <li><b>개발 모드 · 자동 루프</b> — 워커가 같은 에러로 2번 막힐 때 대신 푸는 <b>구원투수</b> 겸 마지막 <b>최종 검사관</b>(<code>네온</code> 추천)입니다.</li>
-          </ul>
-        </div>
-        <div class="compare-panel" id="comparePanel" hidden>
-          <p class="model-help" style="margin-top:0">기본 대화는 주 AI 한 개로 진행합니다. 필요할 때 답변 아래 버튼으로 두 번째 AI 검토를 요청하세요.</p>
-          <label class="field-label" for="compareProvider" style="margin-top:12px">두 번째 AI 제공사</label>
-          <select id="compareProvider"><option value="openrouter">OpenRouter</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="google">Google AI Studio (Gemini)</option><option value="meta" selected>Meta Model API</option><option value="antigravity" class="pc-only-option">Google Antigravity (PC · AI Pro)</option></select>
-          <label class="field-label" for="compareModel">두 번째 AI 모델 ID <span id="compareModelCount" style="font-weight:500;color:#89968f"></span></label>
-          <div class="model-row"><input id="compareModel" type="text" list="compareModelOptions" value="muse-ember-1.1" placeholder="모델 ID 입력 또는 목록 불러오기"><datalist id="compareModelOptions"></datalist><button class="button" id="loadCompareModels" title="두 번째 AI 모델 목록 새로고침" aria-label="두 번째 AI 모델 목록 새로고침">↻</button></div>
-          <div id="compareReasoningField" hidden>
-            <label class="field-label" for="compareReasoningEffort">두 번째 AI 추론 강도</label>
-            <select id="compareReasoningEffort"><option value="auto" selected>자동 · 가성비</option><option value="low">low · 낮음</option><option value="medium">medium · 보통</option><option value="high">high · 높음</option><option value="xhigh">xhigh · 매우 높음</option><option value="max">max · 최대</option></select>
-            <p class="model-help">OpenRouter, OpenAI, Meta의 지원 모델에 적용됩니다. OpenRouter는 모델별 지원 여부가 다를 수 있어요.</p>
-          </div>
-          <div class="compare-status" id="compareStatus">Meta Model API 키가 필요합니다.</div>
-          <button class="button" id="openCompareKeys" style="width:100%">두 번째 AI API 키 설정</button>
-          <p class="model-help">답변 아래의 <strong>두 번째 AI 활성화</strong>를 누르면 A 초안 → B 검토 → A 최종 답변 순으로 진행합니다. 추가로 최대 두 번 호출됩니다.</p>
-        </div>
-        <div class="auto-routing-toggles">
-          <label class="auto-route-row"><input id="autoRouteModelToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.8 2 4 8.8h4L7.2 14 12 7.2H8L8.8 2Z"/></svg><span id="autoRouteModelLabel">난이도별 자동 모델 배분</span></label>
-          <label class="auto-route-row"><input id="autoFailoverToggle" type="checkbox" checked><svg class="ui-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 5.5A4.8 4.8 0 0 0 4.4 4.2M3.5 10.5a4.8 4.8 0 0 0 8.1 1.3"/><path d="M12.8 2.8v2.8H10M3.2 13.2v-2.8H6"/></svg><span id="autoFailoverLabel">한도 초과 시 자동 이어쓰기</span></label>
-          <p class="model-help" id="autoRouteHelp">쉬운 질문은 경량 모델로, 코딩·분석은 상급 모델로 자동 배분하고 한도 도달 시 두 번째 AI(또는 경량 모델)로 이어서 답합니다.</p>
-        </div>
-        <div class="provider-status" id="providerStatus"><span class="dot"></span><span>API 키를 설정해 주세요</span></div>
-        <div class="side-divider"></div>
+        </details>
+        <div class="side-divider side-footer-div"></div>
         <button class="button key-button" id="openKeysSide"><span>키 관리</span><span class="key-count" id="keyCount">0개 등록</span></button>
         <p class="side-note">요청은 선택한 제공사로 직접 전송되며, 이용 요금은 해당 계정에 청구될 수 있어요.</p>
       </aside>
+      <div class="side-backdrop" id="sideBackdrop" hidden aria-hidden="true"></div>
       <main>
         <div class="chat-head"><div><div class="chat-head-title" id="chatTitle">새 대화</div><div class="chat-head-sub" id="chatSubtitle">모델과 대화를 시작해 보세요</div></div><div class="chat-actions"><span class="save-state" id="threadSaveState">저장 대기</span></div></div>
         <div class="pwa-update-banner" id="pwaUpdateBanner" hidden role="status" aria-live="polite">
@@ -1086,8 +1096,8 @@
       <span id="cmdPaletteBrand">Nelta Cockpit</span>
     </div>
   </dialog>
-  <script src="/i18n.js?v=nelta26"></script>
-  <script src="/app-chat.js?v=nelta26"></script>
-  <script src="/app-dev.js?v=nelta26"></script>
+  <script src="/i18n.js?v=nelta27"></script>
+  <script src="/app-chat.js?v=nelta27"></script>
+  <script src="/app-dev.js?v=nelta27"></script>
 </body>
 </html>
