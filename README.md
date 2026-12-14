@@ -44,10 +44,11 @@
 ## 보안 아키텍처
 
 - **로컬 루프백 전용 바인딩:** 데스크톱 서버는 `127.0.0.1`에만 바인딩하며 외부 네트워크에 포트를 노출하지 않습니다.
-- **`Host` / `Origin` 엄격 검증:** 모든 로컬 API 요청의 `Host`를 검증하고, 상태 변경 요청(`POST`/`PUT`/`DELETE`)은 정확히 일치하는 로컬 `Origin` 헤더가 없으면 `403`으로 차단합니다.
-- **`--dev-mode` 기본 비활성화 격리:** 일반 실행(`python server.py`) 시 `/api/dev/*` 라우트는 모두 `403`으로 차단되며, 명시적으로 `--dev-mode`를 지정해 실행한 세션에서만 암호 인증 후 활성화됩니다.
-- **프론트엔드 XSS · 네이티브 팝업 배제:** 외부 CDN JavaScript 0개, Strict CSP 적용, 개발 모드·설정·커맨드 팔레트·알림 UI 전체에서 `innerHTML`/`outerHTML`/`insertAdjacentHTML` 및 `window.confirm()`을 배제하고 `textContent` + `document.createElement(NS)` + 인라인 2단 확인 바만 사용합니다.
-- **API 키 격리 보관:** PC에서는 Windows DPAPI 암호화 파일에 보관하며, AWS 클라우드 동기화 사용 시에도 API 키는 DynamoDB나 서버 로그에 절대 저장하지 않습니다.
+- **`Host` / `Origin` / `Sec-Fetch-Site` 3중 CSRF 차단:** 모든 로컬 API 요청의 `Host`와 `Sec-Fetch-Site`를 검증해 크로스사이트 요청을 즉시 `403`으로 차단하고, 상태 변경(`POST`/`PUT`/`DELETE`/`OPTIONS`)은 정확히 일치하는 로컬 `Origin` 헤더를 필수로 요구합니다.
+- **SSRF & 리다이렉트 토큰 유출 차단:** 클라우드 동기화(`/api/cloud/connect`)와 이미지 프록시는 DNS 해석 IP 전수 검사를 통해 사설·루프백·링크로컬·메타데이터(`169.254.169.254`) IP를 원천 차단하며, 인증 헤더가 포함된 동기화 요청의 외부 리다이렉트를 금지합니다.
+- **Strict CSP (`script-src 'self'`) & 완전 0건 `innerHTML`:** 외부 CDN JavaScript 0개, `script-src`에서 `'unsafe-inline'` 제거(`object-src 'none'`), `HSTS`/`X-Frame-Options: DENY`/`COOP`/`CORP`/`Permissions-Policy` 적용. 전 프론트엔드 JS에서 `innerHTML`/`outerHTML`/`insertAdjacentHTML`·`window.confirm()` 0건, URL 화이트리스트·JSON 프로토타입 오염 방어 적용.
+- **`--dev-mode` 기본 비활성화 + 심볼릭 링크·NTFS 정션 차단:** 일반 실행(`python server.py`) 시 `/api/dev/*`는 모두 `403`으로 격리되며, `--dev-mode` 실행 시에도 워크스페이스 외부 경로·심볼릭 링크·Windows NTFS 정션을 이중 차단하고, 명령 출력·API 에러의 API 키/토큰 패턴을 실시간 마스킹합니다.
+- **API 키 격리 & IP별 브루트포스 방어:** PC에서는 Windows DPAPI 암호화 파일에 보관하며 DynamoDB·로그에는 절대 저장하지 않습니다. AWS Lambda 인증은 소스 IP별로 실패 횟수를 격리해 외부 스캐너에 의한 정상 사용자 잠금(DoS)을 방지합니다.
 
 ---
 

@@ -221,6 +221,18 @@ def _is_text_candidate(relative: str) -> bool:
     return Path(name).suffix.casefold() in TEXT_SUFFIXES or name in TEXT_NAMES
 
 
+def _is_link_or_junction(path: Path) -> bool:
+    try:
+        if path.is_symlink():
+            return True
+        is_junc = getattr(os.path, "isjunction", None)
+        if callable(is_junc) and is_junc(path):
+            return True
+    except OSError:
+        return True
+    return False
+
+
 def workspace_snapshot() -> dict:
     root = _root()
     files = []
@@ -231,14 +243,14 @@ def workspace_snapshot() -> dict:
         for name in dirs:
             child = current / name
             rel = child.relative_to(root).as_posix()
-            if name.casefold() in SKIP_DIRS or child.is_symlink() or _blocked(rel + "/_ignored"):
+            if name.casefold() in SKIP_DIRS or _is_link_or_junction(child) or _blocked(rel + "/_ignored"):
                 continue
             kept.append(name)
         dirs[:] = kept
         for name in names:
             path = current / name
             relative = path.relative_to(root).as_posix()
-            if path.is_symlink() or not _is_text_candidate(relative):
+            if _is_link_or_junction(path) or not _is_text_candidate(relative):
                 skipped += 1
                 continue
             try:
@@ -298,8 +310,8 @@ def _inside(root: Path, relative: str) -> Path:
         raise AgentError("프로젝트 밖의 파일 경로는 변경할 수 없습니다.")
     cursor = target
     while cursor != root:
-        if cursor.exists() and cursor.is_symlink():
-            raise AgentError("심볼릭 링크 파일은 개발 모드에서 열거나 변경할 수 없습니다.")
+        if (cursor.exists() or _is_link_or_junction(cursor)) and _is_link_or_junction(cursor):
+            raise AgentError("심볼릭 링크·정션 파일은 개발 모드에서 열거나 변경할 수 없습니다.")
         cursor = cursor.parent
     return target
 
@@ -1382,6 +1394,7 @@ def run_command(command_id: str, confirmed: bool) -> dict:
             stdin=subprocess.DEVNULL,
         )
         output = (completed.stdout or "") + (completed.stderr or "")
+        output, _ = _redact(output)
         return {
             "ok": completed.returncode == 0, "exit_code": completed.returncode,
             "command": choices[command_id]["label"],
@@ -1391,7 +1404,8 @@ def run_command(command_id: str, confirmed: bool) -> dict:
         output = (exc.stdout or b"") + (exc.stderr or b"")
         if isinstance(output, bytes):
             output = output.decode("utf-8", errors="replace")
-        return {"ok": False, "exit_code": None, "command": choices[command_id]["label"], "output": str(output)[-MAX_OUTPUT_CHARS:] + "\n\n시간 제한(90초)을 넘겨 중단했습니다.", "truncated": len(str(output)) > MAX_OUTPUT_CHARS}
+        safe_out, _ = _redact(str(output))
+        return {"ok": False, "exit_code": None, "command": choices[command_id]["label"], "output": safe_out[-MAX_OUTPUT_CHARS:] + "\n\n시간 제한(90초)을 넘겨 중단했습니다.", "truncated": len(safe_out) > MAX_OUTPUT_CHARS}
     except (OSError, ValueError) as exc:
         raise AgentError("명령을 실행하지 못했습니다: " + str(exc)[:300]) from None
 
@@ -1471,6 +1485,7 @@ def apply_pc_install(confirmed: bool) -> dict:
     except (OSError, ValueError) as exc:
         raise AgentError("PC 설치 스크립트를 실행하지 못했습니다: " + str(exc)[:300]) from None
     output = (completed.stdout or "") + (completed.stderr or "")
+    output, _ = _redact(output)
     return {
         "ok": completed.returncode == 0,
         "exit_code": completed.returncode,

@@ -387,6 +387,18 @@ def _headers(provider: str, key: str):
     return result
 
 
+_SECRET_LEAK_RE = re.compile(
+    r"(?:sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|tvly-[A-Za-z0-9_-]{12,}|BSA[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}|(?i:bearer)\s+[A-Za-z0-9._~+/=-]{16,})"
+)
+
+
+def _redact_error_secrets(message: str, key: str = "") -> str:
+    text = str(message or "")
+    if key:
+        text = text.replace(key, "[키 숨김]")
+    return _SECRET_LEAK_RE.sub("[키 숨김]", text)[:1200]
+
+
 def _provider_request(url: str, provider: str, key: str, payload=None, timeout=120, extra_headers=None):
     data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
     headers = _headers(provider, key)
@@ -406,9 +418,7 @@ def _provider_request(url: str, provider: str, key: str, payload=None, timeout=1
         except Exception:
             message = ""
         message = str(message or "제공사에서 요청을 거부했습니다. API 키, 모델 이름, 사용량 한도를 확인해 주세요.")
-        message = message.replace(key, "[키 숨김]")
-        message = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[키 숨김]", message)
-        raise OrbitError(message[:1200], 400) from None
+        raise OrbitError(_redact_error_secrets(message, key), 400) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise OrbitError("제공사에 연결하지 못했습니다. 네트워크 연결을 확인해 주세요.", 502) from None
     try:
@@ -668,9 +678,7 @@ def _provider_stream(url, provider, key, payload, extra_headers=None):
         except Exception:
             message = ""
         message = str(message or "제공사에서 요청을 거부했습니다. API 키, 모델 이름, 사용량 한도를 확인해 주세요.")
-        message = message.replace(key, "[키 숨김]")
-        message = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[키 숨김]", message)
-        raise OrbitError(message[:1200], 400) from None
+        raise OrbitError(_redact_error_secrets(message, key), 400) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise OrbitError("제공사에 연결하지 못했습니다. 네트워크 연결을 확인해 주세요.", 502) from None
 

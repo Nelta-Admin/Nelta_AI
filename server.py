@@ -1140,6 +1140,18 @@ def _headers(provider: str, key: str) -> dict[str, str]:
     return headers
 
 
+_SECRET_LEAK_RE = re.compile(
+    r"(?:sk-[A-Za-z0-9_-]{12,}|AIza[0-9A-Za-z_-]{20,}|tvly-[A-Za-z0-9_-]{12,}|BSA[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}|(?i:bearer)\s+[A-Za-z0-9._~+/=-]{16,})"
+)
+
+
+def _redact_error_secrets(message: str, key: str = "") -> str:
+    text = str(message or "")
+    if key:
+        text = text.replace(key, "[키 숨김]")
+    return _SECRET_LEAK_RE.sub("[키 숨김]", text)[:1200]
+
+
 def _error_message(body: bytes, provider: str, key: str) -> str:
     message = ""
     try:
@@ -1150,9 +1162,7 @@ def _error_message(body: bytes, provider: str, key: str) -> str:
         pass
     if not message:
         message = "제공사에서 요청을 거부했습니다. API 키, 모델 이름, 사용량 한도를 확인해 주세요."
-    message = message.replace(key, "[키 숨김]")
-    message = re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[키 숨김]", message)
-    return message[:1200]
+    return _redact_error_secrets(message, key)
 
 
 def _request_json(url: str, provider: str, key: str, payload: dict | None = None, timeout: int = 120, extra_headers: dict[str, str] | None = None) -> dict:
@@ -2002,8 +2012,7 @@ def _provider_stream(url: str, provider: str, key: str, payload: dict, extra_hea
 
 
 def _stream_error_message(value: object, key: str) -> str:
-    message = str(value or "제공사에서 스트리밍을 중단했습니다.").replace(key, "[키 숨김]")
-    return re.sub(r"sk-[A-Za-z0-9_-]{12,}", "[키 숨김]", message)[:1200]
+    return _redact_error_secrets(str(value or "제공사에서 스트리밍을 중단했습니다."), key)
 
 
 def _chat_stream_events(provider: str, model: str, messages: list[dict], reasoning_effort: str | None = None):
