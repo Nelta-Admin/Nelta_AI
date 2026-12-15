@@ -278,6 +278,11 @@
           if(bk)headers.set("X-Orbit-Brave-Key",bk);
           if(nid)headers.set("X-Orbit-Naver-Id-Key",nid);
           if(nsecret)headers.set("X-Orbit-Naver-Secret-Key",nsecret);
+        }else if(path==="/api/image/generate"&&method==="POST"){
+          const gk=readDeviceSecret(DEVICE_KEY_PREFIX,"google"),ork=readDeviceSecret(DEVICE_KEY_PREFIX,"openrouter"),oak=readDeviceSecret(DEVICE_KEY_PREFIX,"openai");
+          if(gk)headers.set("X-Orbit-Google-Key",gk);
+          if(ork)headers.set("X-Orbit-OpenRouter-Key",ork);
+          if(oak)headers.set("X-Orbit-OpenAI-Key",oak);
         }
         if(path==="/api/settings"&&method==="POST"){
           const value=JSON.parse(body||"{}");if(value.settings){try{if(value.settings.remember_api_keys)localStorage.setItem(CLOUD_REMEMBER_KEY,"true");else localStorage.removeItem(CLOUD_REMEMBER_KEY);}catch(_){}delete value.settings.remember_api_keys;}body=JSON.stringify(value);
@@ -487,6 +492,7 @@
       const name=document.createElement("span");name.textContent=role==="user"?"나":(displayName||providers[providerSelect.value].name+" · "+modelInput.value.trim());meta.append(name);
       const content=document.createElement("div");content.className="message-text";renderMessageText(content,text);body.append(meta,content);
       if(Array.isArray(entry.images)&&entry.images.length)appendImagesBar(body,entry.images);
+      if(Array.isArray(entry.generatedImages)&&entry.generatedImages.length)appendGeneratedImages(body,entry.generatedImages);
       if(Array.isArray(entry.sources)&&entry.sources.length)appendSourcesBar(body,entry.sources);
       if(usage){const line=usageText(usage);if(line){const detail=document.createElement("div");detail.className="usage";detail.textContent=line;body.append(detail);}}
       if(role==="assistant"){
@@ -644,6 +650,112 @@
       document.addEventListener('keydown',onKey,true);
       document.body.append(overlay);
       closeButton.focus();
+    }
+    function isSafeImageDataUrl(raw,maxLen=6500000){
+      return typeof raw==="string"&&raw.length>=32&&raw.length<=maxLen&&/^data:image\/(?:png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(raw);
+    }
+    function dataUrlToBlob(dataUrl){
+      const comma=dataUrl.indexOf(",");
+      const mimeMatch=dataUrl.slice(0,comma).match(/^data:(image\/[a-z0-9.+-]+);base64$/i);
+      const mime=mimeMatch?mimeMatch[1]:"image/png";
+      const bin=atob(dataUrl.slice(comma+1));
+      const bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      return new Blob([bytes],{type:mime});
+    }
+    function downloadGeneratedImage(dataUrl,promptText){
+      if(!isSafeImageDataUrl(dataUrl))return;
+      try{
+        const blob=dataUrlToBlob(dataUrl);
+        const ext=blob.type==="image/jpeg"?"jpg":blob.type==="image/webp"?"webp":"png";
+        const safeBase=String(promptText||"").replace(/[^0-9A-Za-z가-힣_-]+/g,"_").replace(/^_+|_+$/g,"").slice(0,36)||"nelta-image";
+        const objUrl=URL.createObjectURL(blob);
+        const a=document.createElement("a");a.href=objUrl;a.download=safeBase+"-"+Date.now().toString().slice(-4)+"."+ext;
+        document.body.append(a);a.click();a.remove();
+        setTimeout(()=>URL.revokeObjectURL(objUrl),1500);
+        showToast("이미지를 저장했어요.");
+      }catch(_){showToast("이미지 저장에 실패했어요.");}
+    }
+    async function shareGeneratedImage(dataUrl,promptText){
+      if(!isSafeImageDataUrl(dataUrl)||typeof navigator.share!=="function")return;
+      try{
+        const blob=dataUrlToBlob(dataUrl);
+        const ext=blob.type==="image/jpeg"?"jpg":blob.type==="image/webp"?"webp":"png";
+        const file=new File([blob],"nelta-image."+ext,{type:blob.type});
+        if(typeof navigator.canShare==="function"&&navigator.canShare({files:[file]})){
+          await navigator.share({files:[file],title:"Nelta AI 이미지",text:String(promptText||"").slice(0,120)});
+          return;
+        }
+        await navigator.share({title:"Nelta AI 이미지",text:String(promptText||"").slice(0,200)});
+      }catch(err){if(err?.name!=="AbortError")showToast("이미지 공유에 실패했어요.");}
+    }
+    function openGeneratedImageLightbox(item){
+      const src=(window.NeltaImageGen?.resolveFull?.(item?.data_url))||item?.data_url||"";
+      if(!isSafeImageDataUrl(src))return;
+      const existing=document.querySelector(".image-lightbox");
+      if(existing){if(typeof existing._close==="function")existing._close();else existing.remove();}
+      const overlay=document.createElement("div");overlay.className="image-lightbox";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","생성된 이미지 확대 보기");
+      const panel=document.createElement("div");panel.className="image-lightbox-panel";
+      const closeButton=document.createElement("button");closeButton.type="button";closeButton.className="image-lightbox-close";closeButton.textContent="×";closeButton.setAttribute("aria-label","닫기");
+      const img=document.createElement("img");img.className="image-lightbox-img";img.alt=String(item?.prompt||"AI 생성 이미지");img.src=src;
+      function onKey(event){if(event.key==="Escape")close();}
+      function close(){document.removeEventListener("keydown",onKey,true);overlay.remove();}
+      overlay._close=close;
+      closeButton.addEventListener("click",()=>close());
+      overlay.addEventListener("click",(event)=>{if(event.target===overlay)close();});
+      panel.append(closeButton,img);
+      if(item?.prompt){const caption=document.createElement("div");caption.className="image-lightbox-caption";caption.textContent=String(item.prompt);panel.append(caption);}
+      const actRow=document.createElement("div");actRow.className="image-lightbox-actions";
+      const dlBtn=document.createElement("button");dlBtn.type="button";dlBtn.className="gen-image-btn primary";dlBtn.textContent="원본 저장";
+      dlBtn.addEventListener("click",()=>downloadGeneratedImage(src,item?.prompt));
+      actRow.append(dlBtn);
+      if(typeof navigator.share==="function"){
+        const shBtn=document.createElement("button");shBtn.type="button";shBtn.className="gen-image-btn";shBtn.textContent="공유";
+        shBtn.addEventListener("click",()=>shareGeneratedImage(src,item?.prompt));
+        actRow.append(shBtn);
+      }
+      panel.append(actRow);overlay.append(panel);
+      document.addEventListener("keydown",onKey,true);
+      document.body.append(overlay);
+      closeButton.focus();
+    }
+    function appendGeneratedImages(body,genImages,beforeNode=null){
+      if(!body||!Array.isArray(genImages)||!genImages.length||body.querySelector(".gen-image-gallery"))return;
+      const valid=genImages.filter((item)=>item&&isSafeImageDataUrl(item.data_url)).slice(0,2);
+      if(!valid.length)return;
+      const gallery=document.createElement("div");gallery.className="gen-image-gallery";
+      valid.forEach((item)=>{
+        const fullSrc=(window.NeltaImageGen?.resolveFull?.(item.data_url))||item.data_url;
+        const card=document.createElement("div");card.className="gen-image-card";
+        const frame=document.createElement("button");frame.type="button";frame.className="gen-image-frame";frame.title="클릭해 크게 보기";
+        const img=document.createElement("img");img.src=fullSrc;img.alt=String(item.prompt||"AI 생성 이미지");img.decoding="async";
+        frame.append(img);
+        frame.addEventListener("click",()=>openGeneratedImageLightbox(item));
+        const foot=document.createElement("div");foot.className="gen-image-foot";
+        const meta=document.createElement("div");meta.className="gen-image-meta";
+        const badge=document.createElement("span");badge.className="gen-image-badge";badge.textContent=(item.engine||"AI 이미지")+(item.model?" · "+item.model:"");
+        const aspectEl=document.createElement("span");aspectEl.className="gen-image-aspect";aspectEl.textContent=item.aspect||"1:1";
+        meta.append(badge,aspectEl);
+        const actions=document.createElement("div");actions.className="gen-image-actions";
+        const saveBtn=document.createElement("button");saveBtn.type="button";saveBtn.className="gen-image-btn primary";saveBtn.textContent="저장";
+        saveBtn.addEventListener("click",()=>downloadGeneratedImage((window.NeltaImageGen?.resolveFull?.(item.data_url))||item.data_url,item.prompt));
+        actions.append(saveBtn);
+        if(typeof navigator.share==="function"){
+          const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.className="gen-image-btn";shareBtn.textContent="공유";
+          shareBtn.addEventListener("click",()=>shareGeneratedImage((window.NeltaImageGen?.resolveFull?.(item.data_url))||item.data_url,item.prompt));
+          actions.append(shareBtn);
+        }
+        const rerollBtn=document.createElement("button");rerollBtn.type="button";rerollBtn.className="gen-image-btn";rerollBtn.textContent="다시 그리기";
+        rerollBtn.addEventListener("click",()=>{if(!busy&&window.NeltaImageGen&&item.prompt)window.NeltaImageGen.generate(item.prompt,{aspect:item.aspect});});
+        actions.append(rerollBtn);
+        const askBtn=document.createElement("button");askBtn.type="button";askBtn.className="gen-image-btn";askBtn.textContent="사진으로 질문";
+        askBtn.addEventListener("click",()=>{if(window.NeltaImageGen)window.NeltaImageGen.attachToVision((window.NeltaImageGen.resolveFull(item.data_url))||item.data_url);});
+        actions.append(askBtn);
+        foot.append(meta,actions);
+        card.append(frame,foot);
+        gallery.append(card);
+      });
+      if(gallery.children.length)body.insertBefore(gallery,beforeNode||null);
     }
     function finalizeStreamAssistant(view,usage,actionData,sources=null,images=null){if(!view?.element)return;view.entry.usage=usage||null;if(actionData)view.entry.action=actionData;if(Array.isArray(sources)&&sources.length)view.entry.sources=sources;if(Array.isArray(images)&&images.length)view.entry.images=images;const body=view.element.querySelector('.message-body'),tools=view.element.querySelector('.message-tools'),line=usageText(view.entry.usage);if(Array.isArray(view.entry.images)&&view.entry.images.length)appendImagesBar(body,view.entry.images,body.querySelector('.usage')||tools||null);if(view.entry.sources?.length)appendSourcesBar(body,view.entry.sources,body.querySelector('.usage')||tools||null);if(line&&!body.querySelector(".usage")){const detail=document.createElement("div");detail.className="usage";detail.textContent=line;body.insertBefore(detail,tools||null);}if(actionData&&tools){const activate=document.createElement("button");activate.className="activate-second-ai";activate.textContent=actionData.reviewed?"최종 답변 다시 시도":"두 번째 AI 활성화";activate.title="두 번째 AI가 초안을 검토하고 주 AI가 최종 답변을 작성합니다.";activate.addEventListener("click",()=>activateSecondAI(messages.slice(0,actionData.historyLength),actionData.primaryConfig,activate,actionData));tools.append(activate);}if(view.entry.text&&!/^요청(?:을 보내지 못했습니다| 실패)/.test(view.entry.text))appendFollowupBar(body);visibleEntries.push(view.entry);scheduleConversationSave();}
     function appendInlineTextWithLinks(parent,text){
@@ -1875,6 +1987,7 @@
         if(e.usage&&typeof e.usage==="object"&&!Array.isArray(e.usage))out.usage={input:Number(e.usage.input)||0,output:Number(e.usage.output)||0,total:Number(e.usage.total)||0};
         if(Array.isArray(e.sources))out.sources=e.sources.filter((s)=>s&&isSafeHttpUrl(s.url,false)).slice(0,6).map((s)=>({title:String(s.title||"").slice(0,200),url:String(s.url).trim(),kind:typeof s.kind==="string"?s.kind.slice(0,20):"web"}));
         if(Array.isArray(e.images))out.images=e.images.filter((im)=>im&&isSafeHttpUrl(im.url,true)).slice(0,6).map((im)=>({url:String(im.url).trim(),title:typeof im.title==="string"?im.title.slice(0,200):"",source_url:isSafeHttpUrl(im.source_url,false)?String(im.source_url).trim():""}));
+        if(Array.isArray(e.generatedImages))out.generatedImages=e.generatedImages.filter((gi)=>gi&&isSafeImageDataUrl(gi.data_url,110000)).slice(0,2).map((gi)=>({data_url:gi.data_url,prompt:String(gi.prompt||"").slice(0,500),engine:String(gi.engine||"").slice(0,60),model:String(gi.model||"").slice(0,100),aspect:String(gi.aspect||"1:1").slice(0,10)}));
         return out;
       }):[];
       return {
@@ -2230,6 +2343,11 @@
       if(busy)return;
       const attachedPhotos=(prefill==null&&window.NeltaVision)?window.NeltaVision.getPendingSnapshot():[];
       let prompt=(prefill==null?$("prompt").value:prefill).trim();
+      if(prefill==null&&!attachedPhotos.length&&window.NeltaImageGen&&window.NeltaImageGen.shouldIntercept(prompt)){
+        $("prompt").value="";$("prompt").style.height="auto";
+        await window.NeltaImageGen.generate(prompt);
+        return;
+      }
       if(!prompt&&!attachedPhotos.length)return;
       if(!prompt&&attachedPhotos.length)prompt=(I18N[uiLang]?.cameraDefaultPrompt)||"이 사진을 보고 핵심 내용을 설명해 줘.";
       const model=modelInput.value.trim();if(!model){showToast("모델 ID를 입력하거나 모델 목록을 불러와 주세요.");modelInput.focus();return;}
@@ -3245,12 +3363,201 @@
       return {init,acquireWakeLock,releaseWakeLock,hasWakeLock:()=>Boolean(wakeLockSentinel)};
     })();
     window.NeltaMobileUx=NeltaMobileUx;
+    /* ===== Nelta Image Generation Studio (Multi-Engine BYOK + Free Fallback) ===== */
+    const NeltaImageGen=(()=>{
+      const PREF_KEY="prism_imagegen_prefs_v1";
+      const SLASH_RE=/^\/(?:img|image|그림)(?:\s+([\s\S]*))?$/i;
+      let active=false,engine="auto",aspect="1:1",style="none",initialized=false;
+      let savedPlaceholder="";
+      const fullResMap=new Map();
+
+      function loadPrefs(){
+        try{
+          const raw=JSON.parse(safeStorageGet(localStorage,PREF_KEY)||"{}");
+          if(["auto","free","google","openrouter","openai"].includes(raw.engine))engine=raw.engine;
+          if(["1:1","16:9","9:16","4:3"].includes(raw.aspect))aspect=raw.aspect;
+          if(["none","photo","illustration","cinematic","minimal"].includes(raw.style))style=raw.style;
+        }catch(_){}
+      }
+      function savePrefs(){
+        try{localStorage.setItem(PREF_KEY,JSON.stringify({engine,aspect,style}));}catch(_){}
+      }
+      function syncUi(){
+        const bar=$("imageGenBar"),btn=$("imageGenBtn"),comp=document.querySelector(".composer"),promptEl=$("prompt");
+        if(bar)bar.hidden=!active;
+        if(btn){
+          btn.classList.toggle("is-on",active);
+          btn.setAttribute("aria-pressed",active?"true":"false");
+        }
+        if(comp)comp.classList.toggle("is-imagegen-mode",active);
+        if(promptEl){
+          if(active){
+            if(!savedPlaceholder)savedPlaceholder=promptEl.placeholder||"메시지를 입력하세요";
+            promptEl.placeholder="그릴 이미지를 설명하세요 (예: 노을 지는 서울 한강, 감성 수채화)";
+          }else if(savedPlaceholder){
+            promptEl.placeholder=savedPlaceholder;
+          }
+        }
+        document.querySelectorAll("#imageGenEngines .imagegen-chip").forEach((c)=>c.classList.toggle("is-active",c.dataset.imgEngine===engine));
+        document.querySelectorAll("#imageGenAspects .imagegen-chip").forEach((c)=>c.classList.toggle("is-active",c.dataset.imgAspect===aspect));
+        document.querySelectorAll("#imageGenStyles .imagegen-chip").forEach((c)=>c.classList.toggle("is-active",c.dataset.imgStyle===style));
+      }
+      function setMode(next,announce=false){
+        active=Boolean(next);
+        syncUi();
+        if(active){
+          if(!isMobileInputLayout())$("prompt")?.focus();
+          if(announce)showToast("이미지 생성 모드를 켰어요. 원하는 장면을 입력해 보세요.");
+        }else if(announce){
+          showToast("일반 채팅 모드로 돌아왔어요.");
+        }
+      }
+      function shouldIntercept(rawText){
+        const text=String(rawText||"").trim();
+        if(!text)return false;
+        if(SLASH_RE.test(text))return true;
+        return active;
+      }
+      function resolveFull(thumbOrFull){
+        if(!thumbOrFull)return "";
+        return fullResMap.get(thumbOrFull)||thumbOrFull;
+      }
+      function compressForHistory(dataUrl){
+        return new Promise((resolve)=>{
+          if(!isSafeImageDataUrl(dataUrl)){resolve("");return;}
+          if(dataUrl.length<=82000){resolve(dataUrl);return;}
+          const img=new Image();
+          img.onerror=()=>resolve(dataUrl.length<=108000?dataUrl:"");
+          img.onload=()=>{
+            try{
+              const maxDim=512;
+              let w=img.naturalWidth||img.width||512,h=img.naturalHeight||img.height||512;
+              if(w>maxDim||h>maxDim){const sc=maxDim/Math.max(w,h);w=Math.max(1,Math.round(w*sc));h=Math.max(1,Math.round(h*sc));}
+              const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+              const ctx=canvas.getContext("2d");
+              if(!ctx){resolve("");return;}
+              ctx.fillStyle="#0B0E14";ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+              let out=canvas.toDataURL("image/jpeg",0.72);
+              if(out.length>95000)out=canvas.toDataURL("image/jpeg",0.54);
+              if(out.length>105000){
+                canvas.width=Math.max(1,Math.round(w*0.7));canvas.height=Math.max(1,Math.round(h*0.7));
+                ctx.fillStyle="#0B0E14";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+                out=canvas.toDataURL("image/jpeg",0.5);
+              }
+              resolve(out.length<=108000?out:"");
+            }catch(_){resolve("");}
+          };
+          img.src=dataUrl;
+        });
+      }
+      async function attachToVision(dataUrl){
+        if(!isSafeImageDataUrl(dataUrl)||!window.NeltaVision)return;
+        try{
+          const blob=dataUrlToBlob(dataUrl);
+          const file=new File([blob],"generated-image.png",{type:blob.type||"image/png"});
+          const added=await window.NeltaVision.addFiles([file]);
+          if(added){
+            if(active)setMode(false,false);
+            showToast("생성된 이미지를 첨부했어요. 질문을 입력해 보내 보세요.");
+            if(!isMobileInputLayout())$("prompt")?.focus();
+          }
+        }catch(_){showToast("이미지를 첨부하지 못했습니다.");}
+      }
+      async function generate(rawInput,overrides={}){
+        if(busy)return;
+        const text=String(rawInput||"").trim();
+        const slashMatch=text.match(SLASH_RE);
+        const prompt=slashMatch?String(slashMatch[1]||"").trim():text;
+        if(!prompt){
+          setMode(true,true);
+          return;
+        }
+        const reqEngine=overrides.engine||engine;
+        const reqAspect=overrides.aspect||aspect;
+        const reqStyle=overrides.style||style;
+        const startedAt=Date.now();
+        if(window.NeltaVoice)window.NeltaVoice.stopDictation();
+        NeltaNotify.trigger("send");
+        $("welcome").hidden=true;
+        if(!messages.some((m)=>m.role==="user"))$("chatTitle").textContent="이미지 · "+prompt.slice(0,28);
+        const userLabel="/img "+prompt;
+        messages.push({role:"user",content:userLabel});
+        appendMessage("user",userLabel);
+        chatAbortController=new AbortController();
+        setChatBusy(true);
+        appendTyping("AI가 이미지를 그리고 있어요 ("+reqAspect+")");
+        try{
+          const res=await api("/api/image/generate",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({prompt,engine:reqEngine,aspect:reqAspect,style:reqStyle}),
+            signal:chatAbortController.signal,
+          });
+          removeTyping();
+          const fullUrl=String(res?.data_url||"");
+          if(!isSafeImageDataUrl(fullUrl))throw new Error("유효한 이미지 데이터를 받지 못했습니다.");
+          const thumbUrl=(await compressForHistory(fullUrl))||fullUrl;
+          if(thumbUrl!==fullUrl){
+            if(fullResMap.size>=20){const firstKey=fullResMap.keys().next().value;fullResMap.delete(firstKey);}
+            fullResMap.set(thumbUrl,fullUrl);
+          }
+          const engLabel=String(res.engine||"AI 이미지");
+          const modelLabel=String(res.model||"");
+          const outAspect=String(res.aspect||reqAspect);
+          const lines=[];
+          if(res.fallback_note)lines.push(String(res.fallback_note));
+          if(res.caption)lines.push(String(res.caption));
+          else if(res.revised_prompt)lines.push("적용 프롬프트: "+String(res.revised_prompt));
+          else lines.push("“"+prompt+"” 이미지를 생성했어요.");
+          const bodyText=lines.join("\n\n");
+          const display="이미지 · "+engLabel+(modelLabel?" · "+modelLabel:"");
+          const genItem={data_url:thumbUrl,prompt,engine:engLabel,model:modelLabel,aspect:outAspect};
+          messages.push({role:"assistant",content:"["+display+"]\n"+bodyText});
+          const entry={role:"assistant",text:bodyText,usage:null,displayName:display,avatarLabel:"IMG",generatedImages:[genItem]};
+          visibleEntries.push(entry);
+          renderEntry(entry,true,true);
+          scheduleConversationSave();
+          NeltaNotify.trigger("reply",{elapsedMs:Date.now()-startedAt,action:"chat"});
+          if(res.fallback_note)showToast(res.fallback_note);
+        }catch(error){
+          removeTyping();
+          if(error?.name==="AbortError"){showToast("이미지 생성을 중지했어요.");return;}
+          appendMessage("assistant","이미지 생성 실패: "+(error?.message||"잠시 후 다시 시도해 주세요."),null,"이미지 생성","IMG");
+          NeltaNotify.trigger("error",{scope:"chat",action:"chat"});
+        }finally{
+          removeTyping();
+          setChatBusy(false);
+          if(!isMobileInputLayout())$("prompt")?.focus();
+        }
+      }
+      function init(){
+        if(initialized)return;initialized=true;
+        loadPrefs();
+        syncUi();
+        $("imageGenBtn")?.addEventListener("click",()=>setMode(!active,false));
+        $("closeImageGenBar")?.addEventListener("click",()=>setMode(false,false));
+        $("imageGenEngines")?.addEventListener("click",(ev)=>{
+          const chip=ev.target.closest(".imagegen-chip");if(!chip)return;
+          engine=chip.dataset.imgEngine||"auto";savePrefs();syncUi();
+        });
+        $("imageGenAspects")?.addEventListener("click",(ev)=>{
+          const chip=ev.target.closest(".imagegen-chip");if(!chip)return;
+          aspect=chip.dataset.imgAspect||"1:1";savePrefs();syncUi();
+        });
+        $("imageGenStyles")?.addEventListener("click",(ev)=>{
+          const chip=ev.target.closest(".imagegen-chip");if(!chip)return;
+          style=chip.dataset.imgStyle||"none";savePrefs();syncUi();
+        });
+      }
+      return {init,setMode,shouldIntercept,generate,resolveFull,attachToVision,isActive:()=>active};
+    })();
+    window.NeltaImageGen=NeltaImageGen;
     async function initializeConnectivity(){
       if(CLOUD_MODE){
         document.querySelectorAll("option.pc-only-option").forEach((opt)=>opt.remove());
         if($("billingCardAntigravity"))$("billingCardAntigravity").hidden=true;
       }
-      initChatStyleChips();initNeltaWinterEvent();syncSideModelDetailsMode();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();NeltaMobileUx.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
+      initChatStyleChips();initNeltaWinterEvent();syncSideModelDetailsMode();NeltaPalette.init();NeltaVoice.init();NeltaVision.init();NeltaShare.consumeIncomingShareParams();NeltaMobileUx.init();NeltaImageGen.init();webSearchEnabled=safeStorageGet(localStorage,WEB_SEARCH_ON_KEY)==="true";const savedCap=safeStorageGet(localStorage,BRAVE_SAFE_CAP_KEY);if($("searchBraveCap")&&["200","480","950"].includes(savedCap))$("searchBraveCap").value=savedCap;syncWebSearchToggleUi();initCustomSelects();NeltaNotify.init();initModelAutocompletes();loadDevAutoRoles();refreshReasoningField();const savedLang=safeStorageGet(localStorage,UI_LANG_KEY);if(["ko","en","ja"].includes(savedLang))applyLanguage(savedLang);
       if(CLOUD_MODE){
         $("openDeveloper").hidden=true;
         $("desktopCloudControls").hidden=true;$("pwaCloudControls").hidden=false;$("myboxSettingsSection").hidden=true;

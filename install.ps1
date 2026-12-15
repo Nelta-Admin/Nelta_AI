@@ -7,7 +7,7 @@ $desktopDir = [Environment]::GetFolderPath('DesktopDirectory')
 $programsDir = [Environment]::GetFolderPath('Programs')
 $startMenuDir = if ($programsDir) { Join-Path $programsDir 'ORBIT AI Studio' } else { '' }
 
-foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
+foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'imagegen.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
   if (-not (Test-Path -LiteralPath (Join-Path $sourceDir $requiredFile))) {
     throw "Required install file was not found in the source folder: $requiredFile"
   }
@@ -25,7 +25,7 @@ if ([IO.Path]::GetFullPath($sourceDir).TrimEnd('\') -ne [IO.Path]::GetFullPath($
   Get-ChildItem -LiteralPath $installDir -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Extension -eq '.pyc' } | Remove-Item -Force -ErrorAction SilentlyContinue
 }
 
-foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
+foreach ($requiredFile in @('run.bat', 'run-dev.bat', 'server.py', 'websearch.py', 'imagegen.py', 'index.html', 'styles.css', 'i18n.js', 'app-chat.js', 'app-dev.js')) {
   if (-not (Test-Path -LiteralPath (Join-Path $installDir $requiredFile))) {
     throw "$requiredFile was not copied to the install folder."
   }

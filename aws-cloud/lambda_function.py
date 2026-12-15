@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 import boto3
+import imagegen
 import websearch
 from boto3.dynamodb.conditions import Key
 
@@ -288,6 +289,28 @@ def _conversation_clean(value):
                     safe_images.append({'url': i_url, 'title': img_title[:160] if isinstance(img_title, str) else '', 'source_url': safe_source})
                 if safe_images:
                     safe['images'] = safe_images
+            gen_images = entry.get("generatedImages")
+            if isinstance(gen_images, list):
+                safe_gen = []
+                for gimg in gen_images[:2]:
+                    if not isinstance(gimg, dict):
+                        continue
+                    d_url = gimg.get("data_url")
+                    if (
+                        not isinstance(d_url, str)
+                        or len(d_url) > 110_000
+                        or not re.match(r"^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$", d_url)
+                    ):
+                        continue
+                    safe_gen.append({
+                        "data_url": d_url,
+                        "prompt": str(gimg.get("prompt") or "")[:500],
+                        "engine": str(gimg.get("engine") or "")[:60],
+                        "model": str(gimg.get("model") or "")[:100],
+                        "aspect": str(gimg.get("aspect") or "1:1")[:10],
+                    })
+                if safe_gen:
+                    safe["generatedImages"] = safe_gen
             safe_entries.append(safe)
         config = conv.get("config", {})
         if not isinstance(config, dict):
@@ -970,6 +993,44 @@ def lambda_handler(event, context):
             else:
                 key = _get_server_api_key(provider) or _provider_key(headers)
             return _response(200, {"models": _models(provider, key)})
+        if method == "POST" and path == "/api/image/generate":
+            body = _read_body(event)
+            prompt_text = body.get("prompt")
+            engine = body.get("engine", "auto")
+            aspect = body.get("aspect", "1:1")
+            style = body.get("style", "none")
+            img_keys = {}
+            used_server_keys = set()
+            for p_name, hdr_name in (
+                ("google", "x-orbit-google-key"),
+                ("openrouter", "x-orbit-openrouter-key"),
+                ("openai", "x-orbit-openai-key"),
+            ):
+                dev_key = headers.get(hdr_name, "").strip()
+                if dev_key and len(dev_key) <= 4096 and not any(ord(c) < 32 or ord(c) == 127 for c in dev_key):
+                    img_keys[p_name] = dev_key
+                else:
+                    srv_key = _get_server_api_key(p_name)
+                    if srv_key:
+                        img_keys[p_name] = srv_key
+                        used_server_keys.add(p_name)
+            try:
+                result = imagegen.generate_image(
+                    prompt_text,
+                    engine=engine,
+                    aspect=aspect,
+                    style=style,
+                    keys=img_keys,
+                )
+                if result.get("engine_id") in used_server_keys:
+                    _consume_daily_server_chat(owner)
+                return _response(200, result)
+            except imagegen.ImageGenError as exc:
+                raise OrbitError(str(exc), exc.status) from None
+            except OrbitError:
+                raise
+            except Exception:
+                raise OrbitError("이미지 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.", 502) from None
         if method == "POST" and path == "/api/chat":
             body = _read_body(event)
             provider = body.get("provider")

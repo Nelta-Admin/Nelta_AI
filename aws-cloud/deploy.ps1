@@ -150,7 +150,7 @@ $staging = Join-Path $env:TEMP ("orbit-lambda-" + [guid]::NewGuid().ToString("N"
 New-Item -ItemType Directory -Path $staging | Out-Null
 $zipPath = Join-Path $env:TEMP ("orbit-lambda-" + [guid]::NewGuid().ToString("N") + ".zip")
 try {
-    foreach ($file in @("index.html", "styles.css", "i18n.js", "app-chat.js", "app-dev.js", "websearch.py", "orbit.ico", "orbit-256.png", "orbit-512.png", "orbit-splash-512.png", "orbit.svg", "NeltaSans-Regular.woff2", "NeltaSans-Bold.woff2", "OFL-LICENSE.txt")) {
+    foreach ($file in @("index.html", "styles.css", "i18n.js", "app-chat.js", "app-dev.js", "websearch.py", "imagegen.py", "orbit.ico", "orbit-256.png", "orbit-512.png", "orbit-splash-512.png", "orbit.svg", "NeltaSans-Regular.woff2", "NeltaSans-Bold.woff2", "OFL-LICENSE.txt")) {
         Copy-Item -LiteralPath (Join-Path $sourceDir $file) -Destination $staging
     }
     $buildVersion = (Get-Date).ToUniversalTime().ToString("yyyyMMdd-HHmmssZ")

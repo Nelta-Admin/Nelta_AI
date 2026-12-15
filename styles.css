@@ -1982,10 +1982,10 @@
       .composer{padding:10px 10px 8px 12px!important}
       .composer-bottom{gap:6px}
       .composer-hint{display:none!important}
-      .composer-actions{width:100%;justify-content:flex-end;gap:5px}
-      .web-search-toggle,.gemini-start{height:34px!important;padding:0 8px!important;font-size:11px!important}
-      .camera-photo-btn,.voice-input-btn{width:34px!important;height:34px!important}
-      .send-button{width:34px!important;height:34px!important}
+      .composer-actions{width:100%;max-width:100%;justify-content:flex-end;gap:4px!important;flex-wrap:nowrap;min-width:0}
+      .web-search-toggle,.gemini-start{height:32px!important;padding:0 7px!important;font-size:10.5px!important;flex:0 1 auto;min-width:0}
+      .camera-photo-btn,.imagegen-toggle-btn,.voice-input-btn{width:32px!important;min-width:32px!important;height:32px!important;padding:0!important;flex:0 0 auto}
+      .send-button{width:32px!important;height:32px!important;flex:0 0 auto}
       .footnote{font-size:11px!important}
     }
     @media(max-width:460px){
@@ -2174,4 +2174,94 @@
       #sidePanel .side-model-body{padding:2px 2px 6px}
       #sidePanel .side-footer-div{margin:10px 0!important;flex:none}
       #sidePanel #openKeysSide{flex:none;min-height:40px}
+    }
+
+    /* ===== Nelta Image Generation Studio ===== */
+    .imagegen-toggle-btn{min-width:34px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+    .imagegen-toggle-btn.is-on{
+      border-color:var(--nelta-accent)!important;background:var(--nelta-accent-soft)!important;color:var(--nelta-accent)!important;
+    }
+    .imagegen-bar{
+      margin:0 0 8px;padding:9px 11px;border-radius:12px;
+      border:1px solid var(--nelta-ti-border-strong);
+      background:var(--nelta-ti-surface);
+      display:grid;gap:7px;max-width:100%;overflow:hidden;
+    }
+    .imagegen-bar[hidden]{display:none!important}
+    body.theme-light .imagegen-bar{background:#FFFFFF;border-color:#CBD5E1;box-shadow:0 4px 16px rgba(15,23,42,.06)}
+    .imagegen-bar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .imagegen-bar-title{
+      display:inline-flex;align-items:center;gap:6px;min-width:0;
+      font-size:12px;font-weight:750;color:var(--ink);
+    }
+    .imagegen-bar-title .ui-ico{color:var(--nelta-accent);flex:none}
+    .imagegen-bar-hint{
+      font-size:11px;font-weight:500;color:var(--muted);
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    }
+    .imagegen-close-btn{min-height:26px!important;padding:0 8px!important;font-size:11px!important;border-radius:7px!important}
+    .imagegen-bar-rows{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+    .imagegen-group{
+      display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0;max-width:100%;
+    }
+    .imagegen-group-label{
+      font-size:10.5px;font-weight:700;color:var(--muted);margin-right:2px;white-space:nowrap;
+    }
+    .imagegen-chip{
+      min-height:25px;padding:0 8px;border-radius:999px;
+      border:1px solid var(--nelta-ti-border);background:transparent;
+      color:var(--muted);font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap;
+      transition:border-color .14s ease,background .14s ease,color .14s ease;
+    }
+    .imagegen-chip:hover{border-color:var(--nelta-ti-border-strong);color:var(--ink)}
+    .imagegen-chip.is-active{
+      border-color:var(--nelta-accent);background:var(--nelta-accent-soft);color:var(--ink);
+    }
+    body.theme-light .imagegen-chip.is-active{color:#B93214}
+    .composer.is-imagegen-mode{border-color:var(--nelta-accent)!important}
+
+    .gen-image-gallery{display:grid;gap:10px;margin-top:8px;max-width:100%}
+    .gen-image-card{
+      border:1px solid var(--nelta-ti-border-strong);border-radius:14px;overflow:hidden;
+      background:var(--nelta-ti-surface);max-width:460px;width:100%;
+    }
+    body.theme-light .gen-image-card{background:#FFFFFF;border-color:#DCE3EC}
+    .gen-image-frame{
+      display:block;width:100%;padding:0;border:0;background:#0B0E14;cursor:zoom-in;line-height:0;
+    }
+    .gen-image-frame img{
+      display:block;width:100%;max-height:460px;object-fit:contain;background:#0B0E14;
+    }
+    .gen-image-foot{
+      padding:8px 10px;display:grid;gap:7px;border-top:1px solid var(--nelta-ti-border);
+    }
+    .gen-image-meta{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      font-size:11px;color:var(--muted);
+    }
+    .gen-image-badge{
+      display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;
+      border:1px solid var(--nelta-ti-border);background:rgba(148,163,184,.08);
+      font-size:10.5px;font-weight:650;color:var(--ink);white-space:nowrap;
+    }
+    .gen-image-aspect{font-family:"JetBrains Mono",Consolas,monospace;font-size:10.5px;color:var(--muted)}
+    .gen-image-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .gen-image-btn{
+      min-height:28px;padding:0 9px;border-radius:8px;
+      border:1px solid var(--nelta-ti-border);background:transparent;color:var(--ink);
+      font-size:11.5px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:4px;
+      transition:border-color .14s ease,background .14s ease;
+    }
+    .gen-image-btn:hover{border-color:var(--nelta-accent);background:var(--nelta-accent-soft)}
+    .gen-image-btn.primary{
+      border-color:var(--nelta-accent);background:var(--nelta-accent-soft);color:var(--nelta-accent);
+    }
+    .image-lightbox-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+    @media(max-width:759px){
+      .imagegen-bar{padding:8px 9px;width:100%;box-sizing:border-box}
+      .imagegen-bar-hint{display:none}
+      .imagegen-bar-rows{flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+      .imagegen-group{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;min-width:0}
+      .imagegen-group::-webkit-scrollbar{display:none}
+      .gen-image-card{max-width:100%}
     }

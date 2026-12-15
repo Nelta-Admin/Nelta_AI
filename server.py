@@ -24,6 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import devagent
+import imagegen
 import websearch
 
 ROOT = Path(__file__).resolve().parent
@@ -441,6 +442,28 @@ def _validate_conversations(value: object) -> list[dict]:
                     safe_images.append({'url': i_url, 'title': img_title[:160] if isinstance(img_title, str) else '', 'source_url': safe_source})
                 if safe_images:
                     entry['images'] = safe_images
+            gen_images = item.get("generatedImages")
+            if isinstance(gen_images, list):
+                safe_gen = []
+                for gimg in gen_images[:2]:
+                    if not isinstance(gimg, dict):
+                        continue
+                    d_url = gimg.get("data_url")
+                    if (
+                        not isinstance(d_url, str)
+                        or len(d_url) > 110_000
+                        or not re.match(r"^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$", d_url)
+                    ):
+                        continue
+                    safe_gen.append({
+                        "data_url": d_url,
+                        "prompt": str(gimg.get("prompt") or "")[:500],
+                        "engine": str(gimg.get("engine") or "")[:60],
+                        "model": str(gimg.get("model") or "")[:100],
+                        "aspect": str(gimg.get("aspect") or "1:1")[:10],
+                    })
+                if safe_gen:
+                    entry["generatedImages"] = safe_gen
             safe_entries.append(entry)
         config = conversation.get("config")
         safe_config = {}
@@ -3035,6 +3058,31 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(500, {"error": "키를 Windows 암호화 저장소에 보관하지 못했습니다. 설정에서 ‘API 키 기억하기’를 켜거나 저장을 끄고 다시 시도해 주세요."})
                 return
             self._json(200, {"ok": True})
+            return
+        if path == "/api/image/generate":
+            prompt_text = body.get("prompt")
+            engine = body.get("engine", "auto")
+            aspect = body.get("aspect", "1:1")
+            style = body.get("style", "none")
+            with KEYS_LOCK:
+                img_keys = {
+                    "google": API_KEYS.get("google", ""),
+                    "openrouter": API_KEYS.get("openrouter", ""),
+                    "openai": API_KEYS.get("openai", ""),
+                }
+            try:
+                result = imagegen.generate_image(
+                    prompt_text,
+                    engine=engine,
+                    aspect=aspect,
+                    style=style,
+                    keys=img_keys,
+                )
+                self._json(200, result)
+            except imagegen.ImageGenError as exc:
+                self._json(exc.status, {"error": str(exc)})
+            except Exception:
+                self._json(502, {"error": "이미지 생성 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."})
             return
         if path == "/api/chat":
             provider, model = body.get("provider"), body.get("model")
